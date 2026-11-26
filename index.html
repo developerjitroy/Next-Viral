@@ -1,0 +1,1524 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Next Viral — your own Instagram account, live. Connect Instagram to see your profile and recent posts.">
+<title>Next Viral — Instagram Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.25" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>
+      </span>
+      <h1>Next Viral</h1>
+    </div>
+    <div class="topbar-actions">
+      <p class="status-pill" id="statusPill" aria-live="polite"><span class="status-dot" id="statusDot" aria-hidden="true"></span><span id="statusText" data-i18n="status.notConnected">Not connected</span></p>
+      <a id="headerConnectBtn" class="btn btn-primary btn-pill" href="https://next-viral-api.next-viral.workers.dev/auth/login" data-i18n="header.connect">Connect Instagram</a>
+      <button id="refreshBtn" class="btn btn-ghost" type="button" data-i18n="header.refresh" hidden>Refresh</button>
+      <button id="disconnectBtn" class="btn btn-text" type="button" data-i18n="header.disconnect" hidden>Disconnect</button>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language">
+        <button id="langEn" class="lang-btn is-active" type="button" aria-pressed="true">EN</button>
+        <button id="langBn" class="lang-btn" type="button" aria-pressed="false">বাংলা</button>
+      </div>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme" data-i18n-aria-label="header.themeToggle">
+        <svg id="themeIconMoon" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 0 1 10.5 4 8.5 8.5 0 1 0 20 13.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <svg id="themeIconSun" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true" hidden><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" class="app">
+    <!-- Loading state: skeleton keeps the layout visible while checking. -->
+    <section id="view-loading" aria-live="polite">
+      <div class="card profile-card skeleton-block" aria-hidden="true">
+        <span class="skeleton skeleton-avatar"></span>
+        <span class="skeleton-lines"><span class="skeleton skeleton-line skeleton-line-short"></span><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line skeleton-line-medium"></span></span>
+      </div>
+      <div class="stats" aria-hidden="true">
+        <div class="stat card skeleton-block"><span class="skeleton skeleton-line skeleton-line-short"></span></div>
+        <div class="stat card skeleton-block"><span class="skeleton skeleton-line skeleton-line-short"></span></div>
+        <div class="stat card skeleton-block"><span class="skeleton skeleton-line skeleton-line-short"></span></div>
+      </div>
+      <div class="media-grid" aria-hidden="true">
+        <div class="skeleton skeleton-media"></div>
+        <div class="skeleton skeleton-media"></div>
+        <div class="skeleton skeleton-media"></div>
+      </div>
+      <p class="muted center small" data-i18n="loading.checking">Checking connection…</p>
+    </section>
+
+    <!-- Not-connected state: connect-first. No account data, no demo data. -->
+    <section id="view-connect" class="card center" hidden>
+      <span class="connect-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.25" stroke="currentColor" stroke-width="1.8"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>
+      </span>
+      <h2 data-i18n="connect.title">Connect Instagram</h2>
+      <p class="muted" data-i18n="connect.intro">Connect your Instagram Business or Creator account to see your live profile and posts. You sign in on Meta&rsquo;s own screen &mdash; your password is never stored here.</p>
+      <a id="connectBtn" class="btn btn-primary" href="https://next-viral-api.next-viral.workers.dev/auth/login" data-i18n="connect.cta">Connect Instagram</a>
+      <p class="muted small" data-i18n="connect.after">After connecting, you&rsquo;ll return here automatically.</p>
+      <div class="limits">
+        <h3 data-i18n="connect.beforeTitle">Before you connect</h3>
+        <ul>
+          <li data-i18n="connect.before1">Only Business or Creator accounts can connect &mdash; personal accounts can&rsquo;t.</li>
+          <li data-i18n="connect.before2">Right now, only accounts added as testers can log in.</li>
+          <li data-i18n="connect.before3">Your data stays yours &mdash; only your account is shown here.</li>
+        </ul>
+        <details class="details">
+          <summary data-i18n="connect.whyTitle">Why can&rsquo;t everyone connect yet?</summary>
+          <p class="muted small" data-i18n="connect.whyBody">Connecting any Instagram account needs Advanced Access for each permission, which needs a verified business &mdash; and this app&rsquo;s owner has no registered business.</p>
+        </details>
+      </div>
+      <p id="sessionNote" class="notice" role="status" hidden></p>
+    </section>
+
+    <!-- Connected state: every number below is filled from the API at runtime. -->
+    <section id="view-dashboard" hidden>
+      <div id="dashboardNotice" class="notice" role="status" hidden>
+        <span id="dashboardNoticeText"></span>
+        <button id="mediaRetryBtn" class="link-btn" type="button" data-i18n="common.tryAgain">Try again</button>
+      </div>
+      <div id="profileCard" class="card profile-card">
+        <img id="profilePic" class="avatar" alt="Profile picture" hidden>
+        <div class="profile-info">
+          <h2 id="profileUsername" class="username"></h2>
+          <p id="profileName" class="muted"></p>
+          <p id="profileBio" class="bio"></p>
+          <p id="profileWebsite" class="website"></p>
+        </div>
+        <p id="lastSync" class="last-sync muted small" hidden></p>
+      </div>
+
+      <div class="stats" role="group" aria-label="Account totals">
+        <div class="stat card"><span id="statFollowers" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="stats.followers">Followers</span></div>
+        <div class="stat card"><span id="statFollowing" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="stats.following">Following</span></div>
+        <div class="stat card"><span id="statPosts" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="stats.posts">Posts</span><span id="statPostsNote" class="stat-note muted small" hidden></span></div>
+      </div>
+
+<!-- B1 — Dashboard / Overview + 7-tab shell -->
+<div class="nv-tabs" data-nv-shell>
+  <nav class="nv-tabbar" role="tablist" aria-label="Dashboard sections">
+    <button type="button" class="nv-tab is-active" role="tab" id="nv-tab-overview" aria-selected="true" aria-controls="nv-panel-overview" data-tab="overview" data-i18n="dash.tabs.overview">Overview</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-content" aria-selected="false" aria-controls="nv-panel-content" data-tab="content" data-i18n="dash.tabs.content">Content</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-comments" aria-selected="false" aria-controls="nv-panel-comments" data-tab="comments" data-i18n="dash.tabs.comments">Comments</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-trends" aria-selected="false" aria-controls="nv-panel-trends" data-tab="trends" data-i18n="dash.tabs.trends">Trends</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-history" aria-selected="false" aria-controls="nv-panel-history" data-tab="history" data-i18n="dash.tabs.history">History</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-reports" aria-selected="false" aria-controls="nv-panel-reports" data-tab="reports" data-i18n="dash.tabs.reports">Reports</button>
+    <button type="button" class="nv-tab" role="tab" id="nv-tab-settings" aria-selected="false" aria-controls="nv-panel-settings" data-tab="settings" data-i18n="dash.tabs.settings">Settings</button>
+  </nav>
+
+  <!-- Overview = B1 dashboard. mountDashboard(panel) wires it up. -->
+  <section id="nv-panel-overview" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-overview" data-section-mount="dashboard">
+    <div class="nv-dash-head">
+      <div>
+        <h2 class="section-title" data-i18n="dash.title">Dashboard</h2>
+        <p class="muted small" data-i18n="dash.subtitle">Your daily numbers, weekly growth and top posts — live from your connected account.</p>
+      </div>
+      <div class="nv-dash-head-side">
+        <p id="dashLastUpdated" class="muted small nv-last-updated" aria-live="polite">&mdash;</p>
+        <button id="dashRefreshBtn" type="button" class="btn btn-ghost" data-i18n="dash.refreshNow">Refresh now</button>
+      </div>
+    </div>
+    <p id="dashRefreshError" class="notice is-danger" role="status" hidden></p>
+
+    <!-- (1) Daily numbers -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.daily.title">Daily numbers</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashDailyViews" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.views">Views (last 30 days)</span></div>
+        <div class="nv-stat"><span id="dashDailyReach" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.reach">Reach (last 30 days)</span></div>
+        <div class="nv-stat"><span id="dashDailyProfileViews" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.profileViews">Profile views (last 30 days)</span></div>
+        <div class="nv-stat"><span id="dashDailyEngagement" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.engagement">Engagement (last 30 days)</span></div>
+        <div class="nv-stat"><span id="dashDailyEr" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.er">Engagement rate</span></div>
+        <div class="nv-stat"><span id="dashDailyAvgViews" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.avgViews">Avg daily views</span></div>
+        <div class="nv-stat"><span id="dashDailyAvgReach" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.avgReach">Avg daily reach</span></div>
+        <div class="nv-stat"><span id="dashDailyBestDay" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.daily.bestDay">Best day</span></div>
+      </div>
+      <p class="muted small" data-i18n="dash.daily.erNote">Interactions ÷ reach. Falls back to ÷ followers when reach is missing.</p>
+    </div>
+
+    <!-- (2) Weekly growth -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.weekly.title">Weekly growth</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashWeeklyViews" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.weekly.viewsTotal">Views, last 7 days</span></div>
+        <div class="nv-stat"><span id="dashWeeklyViewsChange" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.weekly.viewsChange">Views change</span></div>
+        <div class="nv-stat"><span id="dashWeeklyReach" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.weekly.reachTotal">Reach, last 7 days</span></div>
+        <div class="nv-stat"><span id="dashWeeklyReachChange" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.weekly.reachChange">Reach change</span></div>
+        <div class="nv-stat"><span id="dashWeeklyAvgDaily" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.weekly.avgDailyChange">Avg daily change (views)</span></div>
+      </div>
+      <p id="dashWeeklyFollowersNote" class="muted small" data-i18n="dash.weekly.followersNote">Weekly follower growth needs snapshot history, which isn't available yet — only today's follower count can be shown.</p>
+    </div>
+
+    <!-- (3) Growth rate -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.growth.title">Growth rate</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashGrowthFollowers" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.growth.followersNow">Followers now</span></div>
+        <div class="nv-stat"><span id="dashGrowthViewsChange" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.growth.viewsChange">Views change (30 days)</span></div>
+        <div class="nv-stat"><span id="dashGrowthReachChange" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.growth.reachChange">Reach change (30 days)</span></div>
+        <div class="nv-stat"><span id="dashGrowthAvgDaily" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.growth.avgDaily">Avg daily change</span></div>
+        <div class="nv-stat"><span id="dashGrowthBestDay" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.growth.bestDay">Best day</span></div>
+      </div>
+      <p class="muted small"><span data-i18n="dash.growth.followersTrend">Follower trend over time</span>: <span id="dashTrendText">&mdash;</span></p>
+    </div>
+    <!-- (3b) Growth velocity & milestones — B2-NEW -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.b2n.velocityTitle">Growth velocity</h3>
+      <p class="muted small" data-i18n="dash.b2n.velocityNote">Followers per day from your snapshot history. A rate needs at least 2 snapshots.</p>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashVel7" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.vel7">Last 7 days / day</span></div>
+        <div class="nv-stat"><span id="dashVel30" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.vel30">Last 30 days / day</span></div>
+        <div class="nv-stat"><span id="dashVelAll" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.velAll">All time / day</span></div>
+        <div class="nv-stat"><span id="dashVelAccel" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.velAccel">Change vs previous 30 days</span></div>
+        <div class="nv-stat"><span id="dashMileNext" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.mileNext">Next milestone</span></div>
+        <div class="nv-stat"><span id="dashMileRemaining" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.mileRemaining">Followers to go</span></div>
+        <div class="nv-stat"><span id="dashMileDays" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.mileDays">Est. days at current rate</span></div>
+      </div>
+      <p id="dashVelState" class="muted small" hidden></p>
+      <p class="muted small" data-i18n="dash.b2n.mileNote">Estimate only, not a guarantee &mdash; the rate can change any day.</p>
+    </div>
+
+
+    <!-- (4) Graphs: growth (views, area fill) / reach (dashed) / engagement -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.charts.title">Graphs</h3>
+      <h4 class="nv-chart-title" data-i18n="dash.charts.viewsReach">Views &amp; reach — last 30 days</h4>
+      <div id="dashChartViewsReach" class="nv-chart" role="img" aria-label="Views and reach, last 30 days"></div>
+      <p class="muted small"><span class="nv-legend-swatch nv-legend-area"></span> <span data-i18n="dash.charts.viewsLabel">Views</span> &nbsp; <span class="nv-legend-swatch nv-legend-dashed"></span> <span data-i18n="dash.charts.reachLabel">Reach (dashed)</span></p>
+      <h4 class="nv-chart-title" data-i18n="dash.charts.engagement">Engagement per day — last 30 days</h4>
+      <div id="dashChartEngagement" class="nv-chart" role="img" aria-label="Engagement per day, last 30 days"></div>
+      <p id="dashChartNote" class="muted small" hidden data-i18n="dash.charts.notEnoughData">Not enough daily data to draw this graph yet.</p>
+    </div>
+
+    <!-- (5) Profile views & clicks + conversion -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.profile.title">Profile views &amp; clicks</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashProfileViewsTotal" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.profile.viewsTotal">Profile views (30 days)</span></div>
+        <div class="nv-stat"><span id="dashProfileViewsAvg" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.profile.viewsAvg">Avg profile views / day</span></div>
+        <div class="nv-stat"><span id="dashProfileBestDay" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.profile.bestDay">Best day</span></div>
+        <div class="nv-stat"><span id="dashProfileClicks" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.profile.clicks">Profile contact-button taps (30 days)</span></div>
+      </div>
+      <p class="muted small" data-i18n="dash.profile.clicksNote">Contact-button taps only — clicks on the link in your bio can't be measured.</p>
+      <p class="muted small"><span data-i18n="dash.profile.conversion">Profile visits → follows</span>: <span id="dashConversionText">&mdash;</span></p>
+    </div>
+    <!-- (5b) Reach & discovery — B2-NEW -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.b2n.reachTitle">Reach &amp; discovery</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashRpfReach" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.reachPerFollower">Reach per follower (30 days)</span></div>
+        <div class="nv-stat"><span id="dashDiscRate" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.discoveryRate">Profile views per follower (30 days)</span></div>
+        <div class="nv-stat"><span id="dashEngaged" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.engaged">Accounts engaged (30 days)</span></div>
+        <div class="nv-stat"><span id="dashTotalInter" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.b2n.totalInteractions">Total interactions (30 days)</span></div>
+      </div>
+      <p id="dashReachState" class="muted small" hidden></p>
+    </div>
+
+
+    <!-- (6) Follows & unfollows (counts only) -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.unfollows.title">Follows &amp; unfollows</h3>
+      <div class="nv-stat-grid">
+        <div class="nv-stat"><span id="dashUnfollowsFollows" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.unfollows.follows">New follows (30 days)</span></div>
+        <div class="nv-stat"><span id="dashUnfollowsUnfollows" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.unfollows.unfollows">Unfollows (30 days)</span></div>
+        <div class="nv-stat"><span id="dashUnfollowsNet" class="nv-stat-num">&mdash;</span><span class="nv-stat-label" data-i18n="dash.unfollows.net">Net follows (30 days)</span></div>
+      </div>
+      <p class="muted small" data-i18n="dash.unfollows.note">Counts only — who unfollowed is never shown.</p>
+    </div>
+
+    <!-- (7) Top 5 (ER order) + Rising 5 (views/day order) -->
+    <div class="nv-dash-two-col">
+      <div class="card nv-dash-card">
+        <h3 class="nv-card-title" data-i18n="dash.top.title">Top posts</h3>
+        <p id="dashTopBasis" class="muted small"></p>
+        <ol id="dashTopList" class="nv-post-list"></ol>
+        <p id="dashTopEmpty" class="muted small" hidden data-i18n="dash.top.empty">No posts with engagement data yet.</p>
+      </div>
+      <div class="card nv-dash-card">
+        <h3 class="nv-card-title" data-i18n="dash.rising.title">Rising posts</h3>
+        <p id="dashRisingBasis" class="muted small"></p>
+        <ol id="dashRisingList" class="nv-post-list"></ol>
+        <p id="dashRisingEmpty" class="muted small" hidden></p>
+      </div>
+    </div>
+
+    <!-- (8) Reach mix + Audience demographics -->
+    <div class="nv-dash-two-col">
+      <div class="card nv-dash-card">
+        <h3 class="nv-card-title" data-i18n="dash.mix.title">Reach mix</h3>
+        <p class="muted small" data-i18n="dash.mix.byFormat">Posts by format (last 25)</p>
+        <ul id="dashMixList" class="nv-mix-list"></ul>
+        <p class="muted small" data-i18n="dash.mix.reachNotAvailable">Reach by format needs per-post reach, which isn't available yet — post counts by format are shown instead.</p>
+      </div>
+      <div class="card nv-dash-card">
+        <h3 class="nv-card-title" data-i18n="dash.demo.title">Audience</h3>
+        <h4 class="nv-chart-title" data-i18n="dash.demo.followers">Follower demographics</h4>
+        <ul id="dashDemoFollowers" class="nv-mix-list"></ul>
+        <h4 class="nv-chart-title" data-i18n="dash.demo.reached">Reached-audience demographics</h4>
+        <ul id="dashDemoReached" class="nv-mix-list"></ul>
+        <p class="muted small" data-i18n="dash.demo.notAvailableNote">Needs 100+ followers, and Instagram only returns the top values.</p>
+      </div>
+    </div>
+
+    <!-- (9) Daily snapshot status -->
+    <div class="card nv-dash-card">
+      <h3 class="nv-card-title" data-i18n="dash.snapshot.title">Daily snapshot</h3>
+      <p id="dashSnapshotStatus" class="muted">&mdash;</p>
+      <p class="muted small" data-i18n="dash.snapshot.note">Once the history endpoint exists, follower trends, weekly reports and alerts will appear here.</p>
+    </div>
+  </section>
+
+  <!-- Other tabs: mount points for their own section builders.
+       Contract: window.NextViralSections.<key> = { mount(rootEl), refresh() }.
+       The tab shell calls mount() lazily on first open; until a
+       section is registered it shows the honest placeholder below. -->
+  <section id="nv-panel-content" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-content" data-section-mount="content" hidden>
+<!-- B2 — Content + Best Time to Post -->
+<section id="b2Content" class="card b2-section" aria-live="polite">
+  <div class="section-head">
+    <h2 class="section-title" data-i18n="content.title">Content</h2>
+    <span id="b2Updated" class="muted small">&mdash;</span>
+  </div>
+  <p class="muted small" data-i18n="content.intro">Your posts, ranked from your own data. No demo numbers — anything we cannot measure yet shows as &ldquo;&mdash;&rdquo;.</p>
+  <p id="b2State" class="notice b2-state" role="status" hidden></p>
+
+  <!-- (1) Post list + Top content -->
+  <h3 class="b2-subhead" data-i18n="content.topTitle">Top content</h3>
+  <p class="muted small" data-i18n="content.topNote">Ranked by engagement (likes + comments). Views, reach and ER need per-post insights, which are not available yet.</p>
+  <div class="b2-controls" role="group" aria-label="Top content controls">
+    <div class="b2-filters" role="group" aria-label="Filter by type">
+      <button type="button" class="b2-chip is-active" data-b2-filter="all" data-i18n="content.filterAll">All</button>
+      <button type="button" class="b2-chip" data-b2-filter="reel" data-i18n="content.filterReels">Reels</button>
+      <button type="button" class="b2-chip" data-b2-filter="image" data-i18n="content.filterImages">Images</button>
+      <button type="button" class="b2-chip" data-b2-filter="carousel" data-i18n="content.filterCarousels">Carousels</button>
+    </div>
+    <label class="b2-sort muted small"><span data-i18n="content.sortBy">Sort by</span>
+      <select id="b2Sort">
+        <option value="engagement" data-i18n="content.sortEngagement">Engagement</option>
+        <option value="likes" data-i18n="content.sortLikes">Likes</option>
+        <option value="comments" data-i18n="content.sortComments">Comments</option>
+        <option value="views" data-i18n="content.sortViews">Views</option>
+        <option value="er" data-i18n="content.sortEr">Engagement rate</option>
+      </select>
+    </label>
+  </div>
+  <ol id="b2TopList" class="b2-top-list"></ol>
+  <p id="b2TopEmpty" class="muted center" hidden data-i18n="content.topEmpty">No posts found.</p>
+
+  <!-- Pre-publish virality check (MISSING-8 #34) -->
+  <h3 class="b2-subhead" data-i18n="content.prePublish.title">Pre-publish virality check</h3>
+  <p class="muted small" data-i18n="content.prePublish.note">Pick the plan for your next post. Each item is scored from your own published posts — a checklist hint only, never a promise.</p>
+  <div class="b2-prepub" id="b2PrePub">
+    <div class="b2-prepub-form">
+      <label class="b2-prepub-field"><span data-i18n="content.prePublish.formatLabel">Format</span>
+        <select id="b2PrePubFormat">
+          <option value="reel" data-i18n="content.prePublish.formatReel">Reel</option>
+          <option value="image" data-i18n="content.prePublish.formatPhoto">Photo</option>
+          <option value="carousel" data-i18n="content.prePublish.formatCarousel">Carousel</option>
+        </select>
+      </label>
+      <label class="b2-prepub-field"><span data-i18n="content.prePublish.slotLabel">Time slot (IST)</span>
+        <select id="b2PrePubSlot"></select>
+      </label>
+      <label class="b2-prepub-field"><span data-i18n="content.prePublish.hashtagsLabel">Hashtags (0–30)</span>
+        <input id="b2PrePubHashtags" type="number" min="0" max="30" step="1" value="3" inputmode="numeric">
+      </label>
+      <label class="b2-prepub-field"><span data-i18n="content.prePublish.captionLabel">Caption length (characters)</span>
+        <input id="b2PrePubCaption" type="number" min="0" step="1" value="100" inputmode="numeric">
+      </label>
+      <label class="b2-prepub-field b2-prepub-check"><input id="b2PrePubCta" type="checkbox"> <span data-i18n="content.prePublish.ctaLabel">Includes a call to action</span></label>
+    </div>
+    <p id="b2PrePubEmpty" class="notice b2-state" role="status" hidden></p>
+    <div id="b2PrePubResults" hidden>
+      <p class="b2-prepub-score"><strong id="b2PrePubScore">—</strong> <span class="b2-prepub-prob" data-i18n="content.prePublish.probabilityLabel">Likelihood, not a guarantee</span></p>
+      <p class="muted small" id="b2PrePubBenchmark">—</p>
+      <ul id="b2PrePubList" class="b2-prepub-list"></ul>
+    </div>
+  </div>
+
+  <!-- (2) Virality Score (A4 formula, verbatim) -->
+  <h3 class="b2-subhead" data-i18n="content.viralityTitle">Virality Score</h3>
+  <p class="muted small" data-i18n="content.viralityNote">Score 0–100, describing past performance only — never a promise of future virality. Needs per-post reach and views; without them the score stays &ldquo;&mdash;&rdquo;.</p>
+  <ol id="b2ViralityList" class="b2-top-list"></ol>
+  <p id="b2ViralityEmpty" class="muted center" data-i18n="content.viralityUnavailable">Not yet available — per-post insights are needed for this score.</p>
+
+  <!-- Like / Comment / Share / Save ratios (MISSING-8 #3) -->
+  <h3 class="b2-subhead" data-i18n="content.ratiosTitle">Like / Comment / Share / Save ratios</h3>
+  <p class="muted small" data-i18n="content.ratiosNote">Each ratio is that count divided by reach, shown as a percentage. Reach is the denominator for every ratio.</p>
+  <p id="b2RatiosEmpty" class="notice b2-state" role="status" hidden data-i18n="content.ratiosUnavailable">Not yet available &mdash; per-post insights are needed for these ratios.</p>
+  <div id="b2RatiosContent">
+    <div class="b2-ratios-grid">
+      <div class="b2-ratios-item">
+        <h4 class="b2-ratios-label" data-i18n="content.ratiosLikes">Likes / reach</h4>
+        <p class="b2-ratios-value"><strong id="b2RatiosLikesMedian">&mdash;</strong></p>
+        <p class="muted small"><span data-i18n="content.ratiosMedian">Median</span> &middot; <span id="b2RatiosLikesN">&mdash;</span></p>
+        <h5 class="b2-ratios-subhead" data-i18n="content.ratiosTopLikes">Top posts by likes / reach</h5>
+        <ol id="b2RatiosLikesList" class="b2-top-list"></ol>
+        <p id="b2RatiosLikesEmpty" class="muted center" hidden data-i18n="content.ratiosTopEmpty">No posts with reach data for this ratio yet.</p>
+      </div>
+      <div class="b2-ratios-item">
+        <h4 class="b2-ratios-label" data-i18n="content.ratiosComments">Comments / reach</h4>
+        <p class="b2-ratios-value"><strong id="b2RatiosCommentsMedian">&mdash;</strong></p>
+        <p class="muted small"><span data-i18n="content.ratiosMedian">Median</span> &middot; <span id="b2RatiosCommentsN">&mdash;</span></p>
+        <h5 class="b2-ratios-subhead" data-i18n="content.ratiosTopComments">Top posts by comments / reach</h5>
+        <ol id="b2RatiosCommentsList" class="b2-top-list"></ol>
+        <p id="b2RatiosCommentsEmpty" class="muted center" hidden data-i18n="content.ratiosTopEmpty">No posts with reach data for this ratio yet.</p>
+      </div>
+      <div class="b2-ratios-item">
+        <h4 class="b2-ratios-label" data-i18n="content.ratiosShares">Shares / reach</h4>
+        <p class="b2-ratios-value"><strong id="b2RatiosSharesMedian">&mdash;</strong></p>
+        <p class="muted small"><span data-i18n="content.ratiosMedian">Median</span> &middot; <span id="b2RatiosSharesN">&mdash;</span></p>
+        <h5 class="b2-ratios-subhead" data-i18n="content.ratiosTopShares">Top posts by shares / reach</h5>
+        <ol id="b2RatiosSharesList" class="b2-top-list"></ol>
+        <p id="b2RatiosSharesEmpty" class="muted center" hidden data-i18n="content.ratiosTopEmpty">No posts with reach data for this ratio yet.</p>
+      </div>
+      <div class="b2-ratios-item">
+        <h4 class="b2-ratios-label" data-i18n="content.ratiosSaves">Saves / reach</h4>
+        <p class="b2-ratios-value"><strong id="b2RatiosSavesMedian">&mdash;</strong></p>
+        <p class="muted small"><span data-i18n="content.ratiosMedian">Median</span> &middot; <span id="b2RatiosSavesN">&mdash;</span></p>
+        <h5 class="b2-ratios-subhead" data-i18n="content.ratiosTopSaves">Top posts by saves / reach</h5>
+        <ol id="b2RatiosSavesList" class="b2-top-list"></ol>
+        <p id="b2RatiosSavesEmpty" class="muted center" hidden data-i18n="content.ratiosTopEmpty">No posts with reach data for this ratio yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- (3) Reels vs Posts -->
+  <h3 class="b2-subhead" data-i18n="content.reelsVsPostsTitle">Reels vs Posts</h3>
+  <p class="muted small" data-i18n="content.reelsVsPostsNote">Average views decide the comparison. If the averages differ by less than 5%, the result is &ldquo;equal&rdquo;.</p>
+  <table class="b2-table" id="b2ReelsPostsTable">
+    <thead><tr>
+      <th data-i18n="content.colType">Type</th>
+      <th data-i18n="content.colPosts">Posts</th>
+      <th data-i18n="content.colTotalViews">Total views</th>
+      <th data-i18n="content.colAvgViews">Avg views</th>
+      <th data-i18n="content.colAvgEr">Avg ER</th>
+    </tr></thead>
+    <tbody>
+      <tr><td data-i18n="content.filterReels">Reels</td><td id="b2ReelsCount">&mdash;</td><td id="b2ReelsTotalViews">&mdash;</td><td id="b2ReelsAvgViews">&mdash;</td><td id="b2ReelsAvgEr">&mdash;</td></tr>
+      <tr><td data-i18n="content.filterPosts">Posts</td><td id="b2PostsCount">&mdash;</td><td id="b2PostsTotalViews">&mdash;</td><td id="b2PostsAvgViews">&mdash;</td><td id="b2PostsAvgEr">&mdash;</td></tr>
+    </tbody>
+  </table>
+  <p id="b2ReelsPostsVerdict" class="b2-verdict muted small">&mdash;</p>
+
+  <!-- (4) Best Time to Post — hour x weekday, engagement-based (15:05 IST) -->
+  <h3 class="b2-subhead" data-i18n="content.bestTimeTitle">Best time to post</h3>
+  <p class="muted small" data-i18n="content.bestTimeBasis">Based on engagement (likes + comments) per post, in IST. This is not reach-based ER — per-post reach is not available yet — so treat it as a suggestion only, never a guarantee.</p>
+  <p class="b2-kv"><span class="muted small" data-i18n="content.bestTimeSample">Posts used</span>: <strong id="b2SampleSize">&mdash;</strong> &middot; <span class="muted small" data-i18n="content.bestTimeDays">Days of data</span>: <strong id="b2DaysOfData">&mdash;</strong> &middot; <span class="muted small" data-i18n="content.bestTimeConfidence">Confidence</span>: <strong id="b2Confidence">&mdash;</strong></p>
+  <p id="b2BestTimeEmpty" class="notice b2-state" role="status" hidden></p>
+  <div id="b2BestTimeResults">
+    <p class="b2-kv"><span class="muted small" data-i18n="content.bestSlots">Best slots</span>: <strong id="b2BestSlots">&mdash;</strong></p>
+    <p class="b2-kv"><span class="muted small" data-i18n="content.worstSlot">Weakest slot</span>: <strong id="b2WorstSlot">&mdash;</strong></p>
+    <p class="b2-kv"><span class="muted small" data-i18n="content.bestWeekday">Best weekday</span>: <strong id="b2BestWeekday">&mdash;</strong> &middot; <span class="muted small" data-i18n="content.bestHour">Best hour</span>: <strong id="b2BestHour">&mdash;</strong></p>
+    <div class="b2-scroll">
+      <table class="b2-table b2-heatmap" id="b2Heatmap">
+        <thead><tr>
+          <th data-i18n="content.colDaySlot">Day / slot</th>
+          <th>12–3 AM</th><th>3–6 AM</th><th>6–9 AM</th><th>9–12 PM</th>
+          <th>12–3 PM</th><th>3–6 PM</th><th>6–9 PM</th><th>9–12 AM</th>
+        </tr></thead>
+        <tbody id="b2HeatmapBody"></tbody>
+      </table>
+    </div>
+    <p class="muted small" data-i18n="content.heatmapNote">Each cell shows the median engagement (likes + comments) of posts published in that weekday × 3-hour IST slot. Empty cells mean no posts in that slot — never 0.</p>
+    <table class="b2-table" id="b2WeekdayTable">
+      <thead><tr>
+        <th data-i18n="content.colWeekday">Weekday</th>
+        <th data-i18n="content.colMedianEng">Median engagement</th>
+        <th data-i18n="content.colAvgEng">Avg engagement</th>
+        <th data-i18n="content.colAvgLikes">Avg likes</th>
+        <th data-i18n="content.colAvgComments">Avg comments</th>
+        <th data-i18n="content.colBestPost">Best post</th>
+        <th data-i18n="content.colRank">Rank</th>
+      </tr></thead>
+      <tbody id="b2WeekdayBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (4b) Best time per format — MISSING-8 #52 -->
+  <h3 class="b2-subhead" data-i18n="content.bestFormat.title">Best time per format</h3>
+  <p class="muted small" data-i18n="content.bestFormat.note">Each format is measured separately, in 3-hour IST slots. When views are available the score is median views per day (age-normalised); otherwise it is median engagement (likes + comments) compared within the same age band, so an older post does not win just for being older. At least 2 posts per format are needed. Suggestion only — never a guarantee.</p>
+  <div class="b2-scroll">
+    <table class="b2-table b2-bestformat-table" id="b2BestFormatTable">
+      <thead><tr>
+        <th data-i18n="content.bestFormat.colFormat">Format</th>
+        <th data-i18n="content.bestFormat.colBestSlot">Best slot (IST)</th>
+        <th data-i18n="content.bestFormat.colMedian">Median</th>
+        <th data-i18n="content.bestFormat.colPosts">Posts in slot</th>
+      </tr></thead>
+      <tbody id="b2BestFormatBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Caption draft suggestions — MISSING-8 #28 (A1 §2A):
+       template-based drafts from your own best captions + the shared B3
+       template store. Drafts only — nothing is posted from here. -->
+  <h3 class="b2-subhead" data-i18n="content.captionDrafts.title">Caption draft suggestions</h3>
+  <p class="muted small" data-i18n="content.captionDrafts.note">Template-based drafts from your own best captions and saved templates. Drafts only — nothing is posted from here.</p>
+  <p id="b2CaptionTemplates" class="muted small" hidden></p>
+  <ol id="b2CaptionList" class="b2-top-list b2-caption-list"></ol>
+  <p id="b2CaptionEmpty" class="muted center" data-i18n="content.captionDrafts.empty">Not yet synced</p>
+  <p id="b2CaptionStatus" class="muted small" role="status"></p>
+
+  <!-- (5a) Hashtags -->
+  <h3 class="b2-subhead" data-i18n="content.hashtagTitle">Hashtags</h3>
+  <p class="muted small" data-i18n="content.hashtagNote">Taken only from your own captions. There is no Instagram-wide hashtag search here, so no hashtag beyond your own posts is measured — past averages only, never a reach promise.</p>
+  <p class="muted small"><span data-i18n="content.hashtagQuota">Hashtag-search quota</span>: <strong id="b2HashtagQuota">&mdash;</strong></p>
+  <ol id="b2HashtagList" class="b2-top-list"></ol>
+  <p id="b2HashtagEmpty" class="muted center" hidden data-i18n="content.hashtagEmpty">No hashtags in your captions yet.</p>
+
+  <!-- MISSING-8 #37 consistency: Posting consistency (last 8 weeks) -->
+  <h3 class="b2-subhead" data-i18n="content.consistency.title">Posting consistency</h3>
+  <p class="muted small" data-i18n="content.consistency.note">Posts per week over the last 8 weeks, in IST (weeks start Monday). Score = weeks with at least 1 post ÷ weeks shown × 100.</p>
+  <p class="b2-kv"><span class="muted small" data-i18n="content.consistency.score">Consistency score</span>: <strong id="b2ConsistencyScore">&mdash;</strong> &middot; <span class="muted small" id="b2ConsistencyWeeks">&mdash;</span></p>
+  <div class="b2-scroll">
+    <table class="b2-table b2-consistency-table" id="b2ConsistencyTable">
+      <thead><tr>
+        <th data-i18n="content.consistency.colWeek">Week starting</th>
+        <th data-i18n="content.colPosts">Posts</th>
+        <th data-i18n="content.consistency.colBar">Posts per week</th>
+      </tr></thead>
+      <tbody id="b2ConsistencyBody"></tbody>
+    </table>
+  </div>
+  <p id="b2ConsistencyEmpty" class="muted center" hidden data-i18n="content.consistency.notSynced">Not yet synced</p>
+
+  <!-- (5b) Caption words -->
+  <h3 class="b2-subhead" data-i18n="content.wordsTitle">Caption words</h3>
+  <p class="muted small" data-i18n="content.wordsNote">Words from your own captions, ranked by average engagement. Short words, numbers and common stopwords are left out.</p>
+  <ol id="b2WordList" class="b2-top-list"></ol>
+  <p id="b2WordEmpty" class="muted center" hidden data-i18n="content.wordsEmpty">No caption words to rank yet.</p>
+
+  <!-- Hashtag count optimizer (MISSING-8 #56) -->
+  <h3 class="b2-subhead" data-i18n="content.tagCount.title">Hashtag count optimizer</h3>
+  <p class="muted small" data-i18n="content.tagCount.note">Your posts grouped by how many hashtags their captions have. Median reach and median ER per group come from your own per-post insights — past performance only, never a promise.</p>
+  <p id="b2TagCountUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.tagCount.unavailable">Not yet available — per-post insights are needed</p>
+  <div class="b2-scroll" id="b2TagCountWrap">
+    <table class="b2-table" id="b2TagCountTable">
+      <thead><tr>
+        <th data-i18n="content.tagCount.colBucket">Hashtags</th>
+        <th data-i18n="content.tagCount.colPosts">Posts</th>
+        <th data-i18n="content.tagCount.colMedReach">Median reach</th>
+        <th data-i18n="content.tagCount.colMedEr">Median ER</th>
+      </tr></thead>
+      <tbody id="b2TagCountBody"></tbody>
+    </table>
+  </div>
+  <p id="b2TagCountBest" class="b2-verdict muted small">&mdash;</p>
+  <p id="b2TagCountEmpty" class="muted center" hidden data-i18n="content.tagCount.empty">No posts yet.</p>
+
+  <!-- (5c) Niche clusters -->
+  <h3 class="b2-subhead" data-i18n="content.nicheTitle">Niche clusters</h3>
+  <p class="muted small" data-i18n="content.nicheNote">A theme becomes its own niche only when it appears in 3 or more posts. Ranked by median engagement; the top 6 are shown. Trend signal is always &ldquo;none&rdquo; here — no hashtag search is logged.</p>
+  <ol id="b2NicheList" class="b2-top-list"></ol>
+  <p id="b2NicheEmpty" class="muted center" hidden data-i18n="content.nicheEmpty">Not enough posts to form a niche yet.</p>
+
+  <!-- (6) Stories — 24h expiry -->
+  <h3 class="b2-subhead" data-i18n="content.storyTitle">Stories</h3>
+  <p id="b2StoryText" class="muted small" data-i18n="content.storyUnavailable">No story insights right now — stories are saved for 24 hours only, so expired stories never show metrics.</p>
+  <ul id="b2StoryList" class="b2-top-list"></ul>
+
+  <!-- (6a) Caption length & CTA — MISSING-8 #66 -->
+  <h3 class="b2-subhead" data-i18n="content.captionLength.title">Caption length &amp; CTA</h3>
+  <p class="muted small" data-i18n="content.captionLength.note">Caption length in characters (hashtags included). Short: under 50 characters. Medium: 50–150 characters. Long: over 150 characters.</p>
+  <p id="b2CaptionLenMetric" class="muted small"></p>
+  <h4 class="b2-captionlen-sub" data-i18n="content.captionLength.bucketsTitle">By caption length</h4>
+  <ol id="b2CaptionLenList" class="b2-top-list"></ol>
+  <h4 class="b2-captionlen-sub" data-i18n="content.captionLength.ctaTitle">Call to action (CTA)</h4>
+  <p class="muted small" data-i18n="content.captionLength.ctaNote">CTA is detected by keyword guess only — words like “link in bio”, “comment”, “share”, “save”, “follow”, “DM”, “link”. This is a guess, not a certainty.</p>
+  <ol id="b2CaptionLenCtaList" class="b2-top-list"></ol>
+  <p id="b2CaptionLenEmpty" class="muted center" hidden data-i18n="content.captionLength.empty">No posts to analyse yet.</p>
+
+  <!-- B2-NEW: views per day by post age -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.ageTitle">Views per day by post age</h3>
+  <p class="muted small" data-i18n="content.b2n.ageNote">Median views per day, grouped by how old the post is. Older posts had more time &mdash; views per day keeps the comparison fair.</p>
+  <p id="b2AgeUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.b2n.noInsights">Not yet available &mdash; per-post insights are needed.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2AgeTable">
+      <thead><tr>
+        <th data-i18n="content.b2n.ageColAge">Post age</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colMedVpd">Median views / day</th>
+      </tr></thead>
+      <tbody id="b2AgeBody"></tbody>
+    </table>
+  </div>
+  <p id="b2AgeEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: posting streak -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.streakTitle">Posting streak</h3>
+  <p class="muted small" data-i18n="content.b2n.streakNote">Consecutive weeks with at least one post (IST weeks start Monday). A missed week breaks the streak.</p>
+  <p class="b2-kv"><span class="muted small" data-i18n="content.b2n.streakCurrent">Current streak</span>: <strong id="b2StreakCurrent">&mdash;</strong> &middot; <span class="muted small" data-i18n="content.b2n.streakLongest">Longest streak</span>: <strong id="b2StreakLongest">&mdash;</strong></p>
+  <p id="b2StreakEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: publish mix -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.mixTitle">What you publish</h3>
+  <p class="muted small" data-i18n="content.b2n.mixNote">Share of your synced posts by format. Compare with Reach mix on the Overview tab &mdash; what you publish most is not always what reaches most.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2MixTable">
+      <thead><tr>
+        <th data-i18n="content.colType">Type</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colShare">Share</th>
+      </tr></thead>
+      <tbody id="b2MixBody"></tbody>
+    </table>
+  </div>
+  <p id="b2MixEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: hashtags on/off -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.tagsTitle">Hashtags on or off</h3>
+  <p class="muted small" data-i18n="content.b2n.tagsNote">Median engagement rate of posts with hashtags vs without. A difference from 1&ndash;2 posts proves nothing.</p>
+  <p id="b2TagsUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.b2n.noInsights">Not yet available &mdash; per-post insights are needed.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2TagsTable">
+      <thead><tr>
+        <th data-i18n="content.b2n.colGroup">Group</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colMedEr">Median ER</th>
+      </tr></thead>
+      <tbody id="b2TagsBody"></tbody>
+    </table>
+  </div>
+  <p id="b2TagsEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: @-mentions -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.mentionsTitle">@-mentions in captions</h3>
+  <p class="muted small" data-i18n="content.b2n.mentionsNote">Median engagement rate of posts that mention another account vs posts that mention nobody.</p>
+  <p id="b2MentionsUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.b2n.noInsights">Not yet available &mdash; per-post insights are needed.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2MentionsTable">
+      <thead><tr>
+        <th data-i18n="content.b2n.colGroup">Group</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colMedEr">Median ER</th>
+      </tr></thead>
+      <tbody id="b2MentionsBody"></tbody>
+    </table>
+  </div>
+  <p id="b2MentionsEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: emoji in captions -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.emojiTitle">Emoji in captions</h3>
+  <p class="muted small" data-i18n="content.b2n.emojiNote">Median engagement rate of posts with at least one emoji in the caption vs without.</p>
+  <p id="b2EmojiUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.b2n.noInsights">Not yet available &mdash; per-post insights are needed.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2EmojiTable">
+      <thead><tr>
+        <th data-i18n="content.b2n.colGroup">Group</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colMedEr">Median ER</th>
+      </tr></thead>
+      <tbody id="b2EmojiBody"></tbody>
+    </table>
+  </div>
+  <p id="b2EmojiEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- B2-NEW: conversation depth -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.depthTitle">Conversation depth</h3>
+  <p class="muted small" data-i18n="content.b2n.depthNote">Comments per 100 likes (median). More comments per like means people talk, not just tap.</p>
+  <p class="b2-kv"><span class="muted small" data-i18n="content.b2n.depthMedian">Median comments / 100 likes</span>: <strong id="b2DepthMedian">&mdash;</strong></p>
+  <h4 class="b2-captionlen-sub" data-i18n="content.b2n.depthTop">Top posts by comments / 100 likes</h4>
+  <ol id="b2DepthList" class="b2-top-list"></ol>
+  <p id="b2DepthEmpty" class="muted center" hidden data-i18n="content.b2n.notEnough">Not enough data &mdash; at least 2 posts are needed in a group.</p>
+
+  <!-- B2-NEW: momentum -->
+  <h3 class="b2-subhead" data-i18n="content.b2n.momentumTitle">Momentum &mdash; recent vs older posts</h3>
+  <p class="muted small" data-i18n="content.b2n.momentumNote">Median views per day of your 5 newest posts vs your 5 oldest posts. Views per day removes the age advantage.</p>
+  <p id="b2MomentumUnavailable" class="notice b2-state" role="status" hidden data-i18n="content.b2n.noInsights">Not yet available &mdash; per-post insights are needed.</p>
+  <div class="b2-scroll">
+    <table class="b2-table" id="b2MomentumTable">
+      <thead><tr>
+        <th data-i18n="content.b2n.colGroup">Group</th>
+        <th data-i18n="content.b2n.colPosts">Posts</th>
+        <th data-i18n="content.b2n.colMedVpd">Median views / day</th>
+      </tr></thead>
+      <tbody id="b2MomentumBody"></tbody>
+    </table>
+  </div>
+  <p id="b2MomentumVerdict" class="b2-verdict muted small">&mdash;</p>
+  <p id="b2MomentumEmpty" class="muted center" hidden data-i18n="content.b2n.noPosts">No posts yet.</p>
+
+  <!-- Honest gap list: in-scope but blocked by a missing endpoint -->
+  <h3 class="b2-subhead" data-i18n="content.notYetTitle">Not yet available</h3>
+  <ul class="b2-gaps">
+    <li data-i18n="content.gapPerPostInsights">Per-post reach, views, saves and shares — needs a per-post insights endpoint.</li>
+    <li data-i18n="content.gapReachPrediction">Reach prediction for the next post — needs per-post reach history.</li>
+    <li data-i18n="content.gapWatchTime">Reel watch time (average / total) — needs the reel watch-time metrics to be accepted.</li>
+    <li data-i18n="content.gapSavedShared">Top saved &amp; shared ranking — needs per-post saves and shares.</li>
+    <li data-i18n="content.gapStoryInsights">Story analytics and navigation — needs a story-insights endpoint; stories expire after 24 hours.</li>
+  </ul>
+</section>
+<!-- B2b — Content Calendar + Visual Grid Planner -->
+<section id="b2bPlanner" class="card b2b-section" aria-live="polite">
+  <div class="section-head">
+    <h2 class="section-title" data-i18n="calendar.title">Content Calendar</h2>
+    <span id="b2bUpdated" class="muted small">&mdash;</span>
+  </div>
+  <p class="muted small" data-i18n="calendar.intro">Your synced posts on a calendar, from their real publish dates. No demo numbers — anything we cannot measure yet shows as &ldquo;&mdash;&rdquo;.</p>
+  <p id="b2bState" class="notice b2b-state" role="status" hidden></p>
+
+  <!-- (1) Content Calendar — GET /api/media -> timestamp (IST) -->
+  <div class="b2b-cal-nav" role="group" aria-label="Calendar month">
+    <button type="button" id="b2bCalPrev" class="b2b-chip" aria-label="Previous month">&lsaquo;</button>
+    <strong id="b2bCalMonthLabel">&mdash;</strong>
+    <button type="button" id="b2bCalNext" class="b2b-chip" aria-label="Next month">&rsaquo;</button>
+    <button type="button" id="b2bCalToday" class="b2b-chip" data-i18n="calendar.today">Today</button>
+  </div>
+  <p class="b2b-kv"><span class="muted small" data-i18n="calendar.postsThisMonth">Posts this month</span>: <strong id="b2bCalMonthCount">&mdash;</strong> &middot; <span class="muted small" data-i18n="calendar.busiestDay">Busiest day</span>: <strong id="b2bCalBusiest">&mdash;</strong> &middot; <span class="muted small" data-i18n="calendar.totalPosts">Total posts</span>: <strong id="b2bCalTotal">&mdash;</strong></p>
+  <div class="b2b-scroll">
+    <table class="b2b-table b2b-cal" id="b2bCalTable">
+      <thead><tr id="b2bCalHead">
+        <th data-i18n="calendar.daySun">Sun</th><th data-i18n="calendar.dayMon">Mon</th><th data-i18n="calendar.dayTue">Tue</th><th data-i18n="calendar.dayWed">Wed</th><th data-i18n="calendar.dayThu">Thu</th><th data-i18n="calendar.dayFri">Fri</th><th data-i18n="calendar.daySat">Sat</th>
+      </tr></thead>
+      <tbody id="b2bCalBody"></tbody>
+    </table>
+  </div>
+  <p class="muted small" data-i18n="calendar.calNote">Dates are in IST. A day with no posts is left blank — never 0. Only the first 100 synced posts are shown (the /api/media limit).</p>
+
+  <h3 class="b2b-subhead" id="b2bDayTitle">&mdash;</h3>
+  <ul id="b2bDayList" class="b2b-top-list"></ul>
+  <p id="b2bDayEmpty" class="muted center" hidden data-i18n="calendar.dayEmpty">No posts on this day.</p>
+
+  <!-- (1b) Scheduled / draft posts — NO endpoint exists, honest empty state -->
+  <h3 class="b2b-subhead" data-i18n="calendar.draftsTitle">Scheduled &amp; drafts</h3>
+  <p id="b2bDraftsText" class="notice b2b-state" role="status" data-i18n="calendar.draftsUnavailable">Not yet available — there is no endpoint to save or read scheduled posts and drafts yet, so nothing is shown here. No drafts have been invented.</p>
+  <ul id="b2bDraftsList" class="b2b-top-list"></ul>
+
+  <!-- (2) Visual Grid Planner — synced posts, client-side reorder only -->
+  <h3 class="b2b-subhead" data-i18n="gridplanner.title">Visual Grid Planner</h3>
+  <p class="muted small" data-i18n="gridplanner.intro">How your profile grid looks, in the same 3-column order as Instagram (newest first). Drag tiles to try a different order — this is a preview only.</p>
+  <p class="notice b2b-state" data-i18n="gridplanner.previewNote">Preview only — the new order is not saved anywhere and does not change Instagram. There is no endpoint to save a grid order.</p>
+  <div class="b2b-controls" role="group" aria-label="Grid controls">
+    <button type="button" id="b2bGridReset" class="b2b-chip" data-i18n="gridplanner.reset">Reset order</button>
+    <span class="muted small"><span data-i18n="gridplanner.showing">Showing</span> <strong id="b2bGridCount">&mdash;</strong></span>
+  </div>
+  <div id="b2bGrid" class="b2b-grid" aria-label="Profile grid preview"></div>
+  <p id="b2bGridEmpty" class="muted center" hidden data-i18n="gridplanner.empty">No posts to preview yet — connect Instagram and sync your posts.</p>
+
+  <!-- Honest gap list -->
+  <h3 class="b2b-subhead" data-i18n="gridplanner.notYetTitle">Not yet available</h3>
+  <ul class="b2b-gaps">
+    <li data-i18n="calendar.gapDrafts">Scheduled posts and drafts — needs a draft-store endpoint (create / read / delete scheduled posts).</li>
+    <li data-i18n="gridplanner.gapSaveOrder">Saving a planned grid order — needs an endpoint to store the order; reordering here is preview-only.</li>
+    <li data-i18n="gridplanner.gapPublish">Publishing from the planner — post scheduling needs content_publish, which was removed at your request.</li>
+  </ul>
+</section>
+  </section>
+  <section id="nv-panel-comments" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-comments" data-section-mount="comments" hidden>
+<!-- B3 — Comments -->
+<section id="commentsSection" class="comments-section" aria-labelledby="commentsTitle">
+  <div class="section-head">
+    <h2 id="commentsTitle" class="section-title" data-i18n="comments.title">Comments</h2>
+    <span id="commentsStatus" class="comments-status muted small" data-i18n="comments.statusOff">Auto reply is off</span>
+  </div>
+  <p class="muted" data-i18n="comments.intro">Replies to comments on your own posts — drafts only until you approve them. Nothing is posted without your approval.</p>
+
+  <!-- (1) Auto Comment Reply: toggle + 3 reply modes + template match -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.autoReplyTitle">Auto comment reply</h3>
+    <p class="muted small" data-i18n="comments.autoReplyIntro">Replies are made from your templates. A draft is never posted on its own — you approve it first.</p>
+
+    <label class="comments-toggle">
+      <input type="checkbox" id="commentsAutoToggle" />
+      <span data-i18n="comments.toggleLabel">Auto comment reply</span>
+    </label>
+    <p class="muted small" data-i18n="comments.toggleHint">Off by default. Turn it on only when you say so, and only for the videos you choose below.</p>
+
+    <fieldset class="comments-fieldset">
+      <legend data-i18n="comments.modeTitle">Reply mode</legend>
+      <label><input type="radio" name="commentsMode" value="text_only" checked /> <span data-i18n="comments.modeTextOnly">Text only</span></label>
+      <label><input type="radio" name="commentsMode" value="text_emoji" /> <span data-i18n="comments.modeTextEmoji">Text + emoji</span></label>
+      <label><input type="radio" name="commentsMode" value="emoji_only" /> <span data-i18n="comments.modeEmojiOnly">Emoji only</span></label>
+      <p class="muted small" data-i18n="comments.modeHint">Three modes, as in the Space. Emoji-only replies have no text.</p>
+    </fieldset>
+
+    <div class="comments-match">
+      <h4 data-i18n="comments.matchTitle">How a template is chosen</h4>
+      <ol class="muted small">
+        <li data-i18n="comments.matchExact">Exact match first — the keyword equals the whole comment.</li>
+        <li data-i18n="comments.matchContains">Then contains — the keyword appears inside the comment.</li>
+        <li data-i18n="comments.matchFallback">Then the fallback template, if one is set.</li>
+      </ol>
+      <p class="muted small" data-i18n="comments.matchHint">Matching is case-insensitive, with spaces trimmed. Lower priority number wins first.</p>
+    </div>
+
+    <!-- Templates: user-authored only, stored in this browser (localStorage).
+         Empty by default — no seeded/demo templates. -->
+    <div class="comments-templates">
+      <h4><span data-i18n="comments.templatesTitle">Reply templates</span> · <span id="commentsTemplateCount" class="muted small">—</span></h4>
+      <ul id="commentsTemplateList" class="comments-template-list"></ul>
+      <p id="commentsTemplatesEmpty" class="muted small" data-i18n="comments.templatesEmpty">No templates yet. Add your own — nothing is posted from a template until you approve it.</p>
+      <div class="comments-template-form">
+        <label><span data-i18n="comments.templateKeyword">Keyword</span>
+          <input type="text" id="commentsNewKeyword" maxlength="100" data-i18n-ph="comments.templateKeywordPh" placeholder="e.g. thank you" />
+        </label>
+        <label><span data-i18n="comments.templateMatchType">Match type</span>
+          <select id="commentsNewMatchType">
+            <option value="contains" data-i18n="comments.templateMatchContains">Contains</option>
+            <option value="exact" data-i18n="comments.templateMatchExact">Exact</option>
+          </select>
+        </label>
+        <label><span data-i18n="comments.templateReply">Reply text</span>
+          <textarea id="commentsNewReply" rows="3" maxlength="500" data-i18n-ph="comments.templateReplyPh" placeholder="Write the reply — 1 to 500 characters. No links, no asking for follows or likes."></textarea>
+        </label>
+        <label class="comments-check"><input type="checkbox" id="commentsNewFallback" /> <span data-i18n="comments.templateFallback">Use as fallback</span></label>
+        <button type="button" id="commentsAddTemplate" class="btn btn-ghost" data-i18n="comments.templateAdd">Add template</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- (2) Emoji Comment + Emoji Reply: max 3, first 3, fixed sets -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.emojiTitle">Emoji reply</h3>
+    <p class="muted small" data-i18n="comments.emojiHint">At most 3 emojis per reply — always the first 3 you pick, never random.</p>
+    <div id="commentsEmojiPicker" class="comments-emoji-picker" role="group" aria-label="Emoji picker"></div>
+    <p id="commentsEmojiPicked" class="muted small">—</p>
+    <p class="muted small"><span data-i18n="comments.emojiRecent">Recently used</span>: <span id="commentsEmojiRecent">—</span></p>
+  </div>
+
+  <!-- (4) Safety scope: per-video only + cap per minute + gap. No Auto DM UI. -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.scopeTitle">Which videos</h3>
+    <p class="muted small" data-i18n="comments.scopeHint">Auto reply works only on the videos you choose here. No video chosen means no auto reply anywhere.</p>
+    <div class="comments-scope">
+      <label><input type="radio" name="commentsScope" value="per-video" checked /> <span data-i18n="comments.scopePerVideo">Only chosen videos</span></label>
+      <label><input type="radio" name="commentsScope" value="all" /> <span data-i18n="comments.scopeAll">All videos</span></label>
+    </div>
+    <p id="commentsScopeChosen" class="muted small">—</p>
+    <ul id="commentsVideoList" class="comments-video-list"></ul>
+    <p id="commentsVideoState" class="muted small" data-i18n="comments.scopeLoading">Loading your videos…</p>
+
+    <h4 data-i18n="comments.capTitle">Safety limits</h4>
+    <label><span data-i18n="comments.capPerMinute">Max replies per minute</span>
+      <input type="number" id="commentsCapPerMinute" min="1" max="8" step="1" value="2" />
+    </label>
+    <label><span data-i18n="comments.capGap">Gap between replies (seconds)</span>
+      <input type="number" id="commentsCapGap" min="10" max="120" step="1" value="20" />
+    </label>
+    <p class="muted small" data-i18n="comments.capHint">Default 2 per minute, 20 seconds apart. Limits are 1–8 per minute and 10–120 seconds.</p>
+  </div>
+
+  <!-- (5) Comment queue / list: GET /api/comments is live (B1-NYA) — the queue loads from it; empty until the comment sync runs ("Not yet synced"), never fake comments. -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.queueTitle">Unanswered comment queue</h3>
+    <p id="commentsQueueStatus" class="notice" data-i18n="comments.queueBody">The queue lists unanswered comments from GET /api/comments. Until the comment sync has run, it shows “Not yet synced” — no comments are invented.</p>
+    <ul id="commentsQueueList" class="comments-queue-list"></ul>
+    <p id="commentsReplyRate" class="muted small"></p>
+    <h4 data-i18n="comments.topEngagersTitle">Top engagers</h4>
+    <ul id="commentsTopEngagers" class="comments-queue-list"></ul>
+    <p class="muted small" data-i18n="comments.queueNote">Comments appear here only after they are synced — nothing is shown from made-up data.</p>
+  </div>
+
+  <!-- (3) Moderation: hide / unhide only — NO delete button. Hide works via POST /api/comments/hide (live); no unhide endpoint yet. -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.moderationTitle">Moderation</h3>
+    <p class="muted small" data-i18n="comments.moderationBody">Hide and unhide only. There is no delete action — comments are never deleted from here.</p>
+    <div class="comments-moderation-actions">
+      <button type="button" id="commentsHideBtn" class="btn btn-ghost" disabled data-i18n="comments.moderationHide">Hide</button>
+      <button type="button" id="commentsUnhideBtn" class="btn btn-ghost" disabled data-i18n="comments.moderationUnhide">Unhide</button>
+    </div>
+    <p class="notice" data-i18n="comments.moderationNote">Hide works on a comment chosen from the queue (POST /api/comments/hide). There is no unhide endpoint yet, so Unhide stays off.</p>
+  </div>
+
+  <!-- Reply draft: draft -> approval -> post (approved:true only).
+       Post stays disabled until a comment is chosen from the queue,
+       which is not yet available — so it cannot fire today. -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.draftTitle">Reply draft — approve before posting</h3>
+    <p class="muted small" data-i18n="comments.draftIntro">A draft is only a draft. It is posted only after you tick approval and press post.</p>
+    <label><span data-i18n="comments.draftText">Draft reply</span>
+      <textarea id="commentsDraftText" rows="3" maxlength="500" data-i18n-ph="comments.draftTextPh" placeholder="Write or pick a template reply…"></textarea>
+    </label>
+    <p><span id="commentsCharCount" class="muted small">—</span> · <span id="commentsDraftValid" class="muted small">—</span></p>
+    <p><span data-i18n="comments.draftPreview">Preview</span>: <span id="commentsDraftPreview">—</span></p>
+    <label class="comments-check"><input type="checkbox" id="commentsApprove" /> <span data-i18n="comments.draftApprove">I approve this reply — post it</span></label>
+    <button type="button" id="commentsPostBtn" class="btn btn-primary" disabled data-i18n="comments.draftPost">Approve &amp; post reply</button>
+    <p class="muted small" data-i18n="comments.draftPostDisabledReason">Posting is disabled until a comment is chosen from the queue, the draft is valid, and you approve it.</p>
+    <p id="commentsDraftStatus" class="muted small" role="status">—</p>
+  </div>
+
+  <!-- Safety summary -->
+  <div class="card comments-card">
+    <h3 data-i18n="comments.safetyTitle">Safety</h3>
+    <ul class="muted small">
+      <li data-i18n="comments.safetyOff">Auto reply is OFF by default.</li>
+      <li data-i18n="comments.safetyPerVideo">Only on videos you choose — never on the whole account at once.</li>
+      <li data-i18n="comments.safetyCap">Limited per minute, with a gap between replies.</li>
+      <li data-i18n="comments.safetyApproval">Every reply needs your approval before it is posted.</li>
+      <li data-i18n="comments.safetyDmOff">Auto DM is off and is not offered here.</li>
+      <li data-i18n="comments.safetySettings">Account settings are never changed from here.</li>
+    </ul>
+    <p id="commentsLastUpdatedLine" class="muted small">—</p>
+  </div>
+</section>
+  </section>
+  <section id="nv-panel-trends" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-trends" data-section-mount="trends" hidden>
+<!-- B4 — Trends / Signal-based suggestions -->
+<section id="trendsSection" class="card tr-section" aria-live="polite">
+  <div class="section-head">
+    <h2 class="section-title" data-i18n="trends.title">Signal-based suggestions</h2>
+    <span id="trUpdated" class="muted small">&mdash;</span>
+  </div>
+  <p class="muted small" data-i18n="trends.subtitle">Ideas for your next video, worked out from your own posts. Scores are probability estimates with reasons — never a guarantee.</p>
+  <p class="muted small tr-note" data-i18n="trends.probabilityNote">Every score is a 0–100 estimate of fit, with its reasons shown. It is not a promise of views or growth.</p>
+  <p id="trLoading" class="muted small" data-i18n="trends.loading">Loading suggestions…</p>
+  <p id="trNotConnected" class="notice" hidden data-i18n="trends.notConnected">Connect Instagram to see suggestions based on your own posts.</p>
+
+  <!-- (1) Next video — own-media analysis -->
+  <h3 class="tr-subhead" data-i18n="trends.next.title">Your next video</h3>
+  <p class="muted small" data-i18n="trends.next.subtitle">From your own videos: which of your videos is performing best, what type to make next, and which song to use — each with its real link.</p>
+  <div id="trNextList" class="tr-list"></div>
+  <p id="trNextEmpty" class="muted small" hidden data-i18n="trends.next.empty">No own reels to analyse yet. Publish a reel first — suggestions will appear here.</p>
+
+  <!-- Reference videos with match_score (A4 §4.1, adapted — no watched account) -->
+  <h3 class="tr-subhead" data-i18n="trends.ref.title">Reference videos to learn from</h3>
+  <p class="muted small" data-i18n="trends.ref.subtitle">No reference reels are available right now — no other account is shown here. Only reels with a verified real link are shown — a suggestion without a link is never shown.</p>
+  <div class="tr-filters" role="group" aria-label="Reference filter">
+    <button type="button" class="btn btn-ghost tr-filter is-active" data-tr-filter="all" data-i18n="trends.ref.filterAll">All</button>
+    <button type="button" class="btn btn-ghost tr-filter" data-tr-filter="hashtag" data-i18n="trends.ref.filterHashtag">Shared hashtag</button>
+  </div>
+  <div id="trRefList" class="tr-list"></div>
+  <p id="trRefEmpty" class="muted small" hidden data-i18n="trends.ref.empty">No reference reels available right now.</p>
+
+  <!-- (4) Song suggestions — signalScore (A4 §4.3) -->
+  <h3 class="tr-subhead" data-i18n="trends.songs.title">Song ideas</h3>
+  <p class="muted small" data-i18n="trends.songs.subtitle">Songs named in your own reel captions, ranked by signal. A song is only shown with the real reel it was heard in.</p>
+  <div id="trSongList" class="tr-list"></div>
+  <p id="trSongEmpty" class="muted small" hidden data-i18n="trends.songs.empty">No song suggestions yet.</p>
+  <p id="trSongNoAudio" class="muted small" hidden data-i18n="trends.songs.noAudioNamed">No audio name was found in any caption, so no song suggestion is shown.</p>
+
+  <!-- (5) Recreate plan -->
+  <h3 class="tr-subhead" data-i18n="trends.recreate.title">Recreate plan</h3>
+  <p class="muted small" data-i18n="trends.recreate.subtitle">Your own version of the reference — never a copy of its caption, never a download.</p>
+  <div id="trRecreate"></div>
+  <p id="trRecreateEmpty" class="muted small" data-i18n="trends.recreate.empty">Choose a reference video above to see its recreate plan.</p>
+
+  <!-- (6) Competitor comparison (#8/#49, B1-NYA) — user-added watchlist only: no default entry, never the view-only account, no hardcoded account. Each entry is fetched via GET /api/public-account?username=. -->
+  <h3 class="tr-subhead" data-i18n="trends.comp.title">Comparison</h3>
+  <p class="muted small" data-i18n="trends.comp.addHint">Add an account to compare with — only accounts you add are shown.</p>
+  <div class="tr-watch-form">
+    <label class="tr-field"><span data-i18n="trends.comp.addLabel">Instagram username</span>
+      <input id="trWatchInput" type="text" autocomplete="off" spellcheck="false" maxlength="30">
+    </label>
+    <button id="trWatchAdd" type="button" class="btn btn-primary" data-i18n="trends.comp.add">Add</button>
+  </div>
+  <p id="trWatchStatus" class="muted small"></p>
+  <p id="trWatchOwn" class="muted small"></p>
+  <div id="trWatchList" class="tr-list"></div>
+
+  <!-- A1 §3(4) #14 — Auto account analysis + Auto niche (A4 §2.6) -->
+  <h3 class="tr-subhead" data-i18n="trends.niche.title">Your niche, from your own posts</h3>
+  <p class="muted small" data-i18n="trends.niche.subtitle">Clusters of your posts by format and hashtag or caption word. A cluster needs at least 3 posts.</p>
+  <div id="trNicheList" class="tr-list"></div>
+  <p id="trNicheEmpty" class="muted small" hidden data-i18n="trends.niche.empty">Not enough posts yet to find a niche (at least 3 posts sharing a theme are needed).</p>
+
+  <!-- MISSING-8 #45 content gap -->
+  <h3 class="tr-subhead" data-i18n="trends.gap.title">Content gaps</h3>
+  <p class="muted small" data-i18n="trends.gap.subtitle">Niches that perform above your account median but have only a few of your posts so far.</p>
+  <div id="trGapList" class="tr-list"></div>
+  <p id="trGapEmpty" class="muted small" hidden data-i18n="trends.gap.empty">Not enough posts to form a niche yet.</p>
+  <p id="trGapNone" class="muted small" hidden data-i18n="trends.gap.none">No content gaps found — your best-performing niches already have several posts.</p>
+
+  <!-- B2-NEW: caption hook check + Reels share of engagement -->
+  <h3 class="tr-subhead" data-i18n="trends.b2n.hookTitle">Caption hook check</h3>
+  <p class="muted small" data-i18n="trends.b2n.hookNote">First line of the caption: a question, a number, or plain text. Median engagement (likes + comments) per group &mdash; correlation only, never a guarantee.</p>
+  <div id="trHookList" class="tr-list"></div>
+  <p id="trHookEmpty" class="muted small" hidden data-i18n="trends.b2n.noPosts">No posts to analyse yet.</p>
+  <p id="trHookState" class="muted small" hidden></p>
+
+  <h3 class="tr-subhead" data-i18n="trends.b2n.shareTitle">Reels share of engagement</h3>
+  <p class="muted small" data-i18n="trends.b2n.shareNote">Reels&rsquo; share of all likes + comments, this month vs last month (IST months, from your 25 most recent posts).</p>
+  <div id="trShareList" class="tr-list"></div>
+  <p id="trShareEmpty" class="muted small" hidden data-i18n="trends.b2n.noPosts">No posts to analyse yet.</p>
+  <p id="trShareState" class="muted small" hidden></p>
+
+  <!-- A1 §3(4) #36 + #57 — snapshot history is live (B1-NYA); plan + forecast read GET /api/snapshots. -->
+  <h3 class="tr-subhead" data-i18n="trends.growth.title">Growth plan and forecast</h3>
+  <p class="muted small" data-i18n="trends.growth.notYet">Not yet synced — daily snapshot history is needed for a growth rate. No growth rate is guessed here.</p>
+  <div class="tr-growth">
+    <h4 class="tr-comp-who" data-i18n="trends.growth.planTitle">Growth plan calculator</h4>
+    <label class="tr-field"><span data-i18n="trends.growth.target">Target followers</span>
+      <input id="trGrowthTarget" type="number" min="1" inputmode="numeric" disabled>
+    </label>
+    <button id="trGrowthBtn" type="button" class="btn btn-primary" disabled data-i18n="trends.growth.calculate">Calculate</button>
+    <h4 class="tr-comp-who" data-i18n="trends.growth.forecastTitle">Forecast by date</h4>
+    <p class="muted small" data-i18n="trends.growth.forecastNote">A forecast needs your daily follower history. When snapshot history becomes available, it will show a slow / medium / fast range with the date — never a single guaranteed number.</p>
+    <p class="muted small"><span data-i18n="trends.notYetAvailable">Not yet available</span> — <span id="trGrowthState">&mdash;</span></p>
+    <p id="trGrowthPlanResult" class="muted small" hidden></p>
+  </div>
+
+  <!-- A1 §3(4) #58 — demographics metric, verification pending -->
+  <h3 class="tr-subhead" data-i18n="trends.lang.title">Audience language and time</h3>
+  <div id="trLangBody" hidden>
+    <div id="trLangList" class="tr-list"></div>
+    <p class="muted small" data-i18n="trends.lang.estimateNote">City-to-language is an estimate only, never a certainty.</p>
+  </div>
+  <p id="trLangNotYet" class="muted small" data-i18n="trends.lang.notYet">Not yet available — audience demographics could not be read yet.</p>
+
+  <!-- (7) Muse on-request reply — draft → approval → POST approved:true -->
+  <h3 class="tr-subhead" data-i18n="trends.muse.title">Ask Muse to reply (on request only)</h3>
+  <p class="muted small" data-i18n="trends.muse.subtitle">Muse drafts a reply, you approve it, and only then is it posted. Nothing here replies automatically.</p>
+  <p class="muted small" data-i18n="trends.muse.notYetComments">Not yet available — the comment list cannot be loaded yet (there is no comment-list endpoint). No comments are shown here, and none are invented. Paste a comment ID from Instagram to reply to one comment.</p>
+  <form id="trMuseForm" class="tr-form" novalidate>
+    <label class="tr-field"><span data-i18n="trends.muse.commentId">Comment ID</span>
+      <input id="trMuseCommentId" type="text" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="muted small" data-i18n="trends.muse.commentIdHint">Copy the comment ID from Instagram. Without it, no reply can be sent.</p>
+    <label class="tr-field"><span data-i18n="trends.muse.draft">Reply draft</span>
+      <textarea id="trMuseDraft" rows="3" maxlength="500"></textarea>
+    </label>
+    <p class="muted small" data-i18n="trends.muse.draftHint">1–500 characters. No links, and no asking for follows or likes.</p>
+    <label class="tr-check"><input id="trMuseApprove" type="checkbox"> <span data-i18n="trends.muse.approve">I approve posting this reply as written.</span></label>
+    <button id="trMuseSend" type="submit" class="btn btn-primary" data-i18n="trends.muse.send">Post approved reply</button>
+    <p id="trMuseStatus" class="muted small" role="status"></p>
+  </form>
+  <p class="muted small" data-i18n="trends.muse.noAutoNote">This is separate from the dashboard's automatic reply, which stays off unless you turn it on for one chosen video. Automatic replies are never set up in this section.</p>
+</section>
+  </section>
+  <section id="nv-panel-history" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-history" data-section-mount="history" hidden>
+<!-- B5 — History & Reports -->
+<section id="historySection" class="card hist-section" aria-live="polite">
+  <div class="section-head">
+    <h2 class="section-title" data-i18n="history.title">History &amp; Reports</h2>
+    <span id="histAlertsBadge" class="hist-badge" hidden></span>
+  </div>
+  <p class="muted small" data-i18n="history.intro">History, reports, goals and alerts from your daily snapshots. When data is missing nothing is made up — only “—” or “Not yet available”.</p>
+  <p id="histStatus" class="notice hist-state" role="status" hidden></p>
+
+  <!-- (1) History — range switcher (client-side slicing) + growth ranges -->
+  <h3 class="hist-subhead" data-i18n="history.historyTitle">Snapshot history</h3>
+  <div class="hist-controls" role="group" aria-label="History range">
+    <span class="muted small" data-i18n="history.rangeLabel">History range</span>
+    <div class="hist-switch" id="histRangeSwitch" role="group">
+      <button type="button" class="hist-switch-btn is-active" data-hist-range="30" aria-pressed="true">30</button>
+      <button type="button" class="hist-switch-btn" data-hist-range="60" aria-pressed="false">60</button>
+      <button type="button" class="hist-switch-btn" data-hist-range="90" aria-pressed="false">90</button>
+      <button type="button" class="hist-switch-btn" data-hist-range="365" aria-pressed="false">365</button>
+    </div>
+  </div>
+  <div class="hist-controls" role="group" aria-label="Growth range">
+    <span class="muted small" data-i18n="history.growthLabel">Growth range</span>
+    <div class="hist-switch" id="histGrowthSwitch" role="group">
+      <button type="button" class="hist-switch-btn" data-hist-growth="7" aria-pressed="false">7d</button>
+      <button type="button" class="hist-switch-btn is-active" data-hist-growth="30" aria-pressed="true">30d</button>
+      <button type="button" class="hist-switch-btn" data-hist-growth="90" aria-pressed="false">90d</button>
+      <button type="button" class="hist-switch-btn" data-hist-growth="365" aria-pressed="false">12m</button>
+    </div>
+  </div>
+  <div class="stats hist-growth" role="group" aria-label="Growth summary">
+    <div class="stat"><span id="histFollowersNow" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.followersNow">Followers now</span></div>
+    <div class="stat"><span id="histChange" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.change">Change</span></div>
+    <div class="stat"><span id="histChangePct" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.changePct">Change %</span></div>
+    <div class="stat"><span id="histAvgDaily" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.avgDaily">Avg daily change</span></div>
+    <div class="stat"><span id="histBestDay" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.bestDay">Best day</span></div>
+    <div class="stat"><span id="histUnfollowsMonth" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.unfollowsMonth">Unfollows this month</span></div>
+  </div>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histTable">
+      <thead><tr>
+        <th data-i18n="history.colDate">Date</th>
+        <th data-i18n="history.colFollowers">Followers</th>
+        <th data-i18n="history.colDelta">Change</th>
+        <th data-i18n="history.colDeltaPct">Change %</th>
+        <th data-i18n="history.colViews">Views</th>
+        <th data-i18n="history.colReach">Reach</th>
+        <th data-i18n="history.colVisits">Profile visits</th>
+      </tr></thead>
+      <tbody id="histTableBody">
+        <tr><td colspan="7" class="muted center" data-i18n="history.emptyHistory">No snapshot history yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small" id="histDaysWithData"></p>
+
+  <!-- (1b) Follower churn by weekday (A1 #51) + frequency vs growth (A1 #60) -->
+  <h3 class="hist-subhead" data-i18n="history.churnTitle">Follower churn by weekday</h3>
+  <p class="muted small" data-i18n="history.churnNote">Shows correlation, not causation.</p>
+  <p id="histChurnState" class="muted small" data-i18n="history.churnNeed">At least 4 weeks of snapshots are needed for this.</p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histChurnTable" hidden>
+      <thead><tr><th data-i18n="history.colDate">Date</th><th data-i18n="history.colDelta">Change</th></tr></thead>
+      <tbody id="histChurnBody"></tbody>
+    </table>
+  </div>
+  <h3 class="hist-subhead" data-i18n="history.freqTitle">Posting frequency vs growth</h3>
+  <p class="muted small" data-i18n="history.freqNote">Shows correlation, not causation.</p>
+  <p id="histFreqState" class="muted small" data-i18n="history.freqNeed">At least 8 weeks of snapshots are needed for this.</p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histFreqTable" hidden>
+      <thead><tr>
+        <th data-i18n="history.colDate">Date</th>
+        <th data-i18n="history.reportPosts">Posts published</th>
+        <th data-i18n="history.colDelta">Change</th>
+      </tr></thead>
+      <tbody id="histFreqBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (2) Reports — week = 7 days, month = 30 days -->
+  <h3 class="hist-subhead" data-i18n="history.reportTitle">Reports</h3>
+  <div class="hist-controls" role="group" aria-label="Report period">
+    <div class="hist-switch" id="histReportSwitch" role="group">
+      <button type="button" class="hist-switch-btn is-active" data-hist-report="week" aria-pressed="true" data-i18n="history.reportWeek">Week (7 days)</button>
+      <button type="button" class="hist-switch-btn" data-hist-report="month" aria-pressed="false" data-i18n="history.reportMonth">Month (30 days)</button>
+    </div>
+    <span id="histReportRange" class="muted small">&mdash;</span>
+  </div>
+  <div class="stats hist-report" role="group" aria-label="Report summary">
+    <div class="stat"><span id="histRepFollowers" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportFollowers">Followers</span></div>
+    <div class="stat"><span id="histRepChange" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportChange">Follower change</span></div>
+    <div class="stat"><span id="histRepViews" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportViews">Views</span></div>
+    <div class="stat"><span id="histRepReach" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportReach">Reach</span></div>
+    <div class="stat"><span id="histRepEngagement" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportEngagement">Engagement</span></div>
+    <div class="stat"><span id="histRepEr" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportEr">Engagement rate</span></div>
+    <div class="stat"><span id="histRepVisits" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportVisits">Profile visits</span></div>
+    <div class="stat"><span id="histRepPosts" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportPosts">Posts published</span></div>
+    <div class="stat"><span id="histRepBestPost" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.reportBestPost">Best post in period</span></div>
+  </div>
+  <p class="muted small"><span data-i18n="history.prevPeriod">Previous period</span>: <span id="histPrevPeriod">&mdash;</span></p>
+  <p id="histPrevNone" class="muted small" hidden data-i18n="history.prevPeriodNone">The previous period has fewer than 2 snapshots, so no comparison is shown.</p>
+
+  <!-- (2b) Post-level follower attribution (A1 #43) -->
+  <h3 class="hist-subhead" data-i18n="history.attributionTitle">Post-level follower change</h3>
+  <p class="muted small" data-i18n="history.attributionNote">Uncertain when two posts fall in the same window.</p>
+  <p id="histAttrState" class="muted small" data-i18n="history.notSynced">Not yet synced — no snapshots have been saved yet. History will appear here after the daily snapshot runs.</p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histAttrTable" hidden>
+      <thead><tr>
+        <th data-i18n="history.colPost">Post</th>
+        <th data-i18n="history.attribution24">in 24h</th>
+        <th data-i18n="history.attribution48">in 48h</th>
+      </tr></thead>
+      <tbody id="histAttrBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (2b2) Best & worst follower days — B2-NEW -->
+  <h3 class="hist-subhead" data-i18n="history.b2n.bestWorstTitle">Best &amp; worst follower days</h3>
+  <p class="muted small" data-i18n="history.b2n.bestWorstNote">Largest single-day follower changes in your snapshot history. One day can be a post, a share, or just noise.</p>
+  <p id="histBestWorstState" class="muted small" hidden></p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histBestTable" hidden>
+      <thead><tr><th data-i18n="history.b2n.bestDays">Best days</th><th data-i18n="history.colDelta">Change</th></tr></thead>
+      <tbody id="histBestBody"></tbody>
+    </table>
+  </div>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histWorstTable" hidden>
+      <thead><tr><th data-i18n="history.b2n.worstDays">Worst days</th><th data-i18n="history.colDelta">Change</th></tr></thead>
+      <tbody id="histWorstBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (2b3) 30 / 60 / 90-day growth — B2-NEW -->
+  <h3 class="hist-subhead" data-i18n="history.b2n.periodTitle">30 / 60 / 90-day growth</h3>
+  <p class="muted small" data-i18n="history.b2n.periodNote">Followers now vs 30, 60 and 90 days ago, from snapshots. A window shows only when a snapshot that old exists.</p>
+  <p id="histPeriodState" class="muted small" hidden></p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histPeriodTable" hidden>
+      <thead><tr>
+        <th data-i18n="history.b2n.periodCol">Window</th>
+        <th data-i18n="history.colDelta">Change</th>
+        <th data-i18n="history.colDeltaPct">Change %</th>
+      </tr></thead>
+      <tbody id="histPeriodBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (2b4) History coverage — B2-NEW -->
+  <h3 class="hist-subhead" data-i18n="history.b2n.coverageTitle">History coverage</h3>
+  <p class="muted small" data-i18n="history.b2n.coverageNote">How much snapshot history you actually have. Missing days are days with no snapshot saved.</p>
+  <p id="histCoverageState" class="muted small" hidden></p>
+  <div class="stats hist-growth" role="group" aria-label="History coverage">
+    <div class="stat"><span id="histCovSnapshots" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.b2n.coverageSnapshots">Snapshots saved</span></div>
+    <div class="stat"><span id="histCovRange" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.b2n.coverageRange">Range</span></div>
+    <div class="stat"><span id="histCovMissing" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.b2n.coverageMissing">Missing days</span></div>
+    <div class="stat"><span id="histCovLatest" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="history.b2n.coverageLatest">Latest snapshot</span></div>
+  </div>
+
+  <!-- (2b5) Bio change tracker — B2-NEW -->
+  <h3 class="hist-subhead" data-i18n="history.b2n.bioTitle">Bio change tracker</h3>
+  <p class="muted small" data-i18n="history.b2n.bioNote">When your bio changed, and follower change in the 7 days before vs the 7 days after. Bio history only comes from snapshots that carry a bio.</p>
+  <p id="histBioState" class="muted small" hidden></p>
+  <div class="hist-table-wrap">
+    <table class="hist-table" id="histBioTable" hidden>
+      <thead><tr>
+        <th data-i18n="history.colDate">Date</th>
+        <th data-i18n="history.b2n.bioTitle">Bio change tracker</th>
+        <th data-i18n="history.b2n.bioBefore">7 days before</th>
+        <th data-i18n="history.b2n.bioAfter">7 days after</th>
+      </tr></thead>
+      <tbody id="histBioBody"></tbody>
+    </table>
+  </div>
+
+  <!-- (2c) Weekly digest (A1 #61) — template text only -->
+  <h3 class="hist-subhead" data-i18n="history.digestTitle">Weekly digest</h3>
+  <p class="muted small" data-i18n="history.digestNote">Template-written summary — not AI analysis.</p>
+  <p id="histDigest" class="muted" data-i18n="history.digestEmpty">Not enough snapshots yet for a weekly digest.</p>
+
+  <!-- (2d) Export — CSV / print-as-PDF; <2 snapshots in period => not_synced -->
+  <h3 class="hist-subhead" data-i18n="history.exportTitle">Export report</h3>
+  <p class="muted small" data-i18n="history.exportNote">A report has the summary, one row per snapshot day, and one row per post in the period.</p>
+  <div class="hist-controls" role="group" aria-label="Export period">
+    <span class="muted small" data-i18n="history.exportPeriod">Period</span>
+    <div class="hist-switch" id="histExportSwitch" role="group">
+      <button type="button" class="hist-switch-btn is-active" data-hist-export="week" aria-pressed="true" data-i18n="history.reportWeek">Week (7 days)</button>
+      <button type="button" class="hist-switch-btn" data-hist-export="month" aria-pressed="false" data-i18n="history.reportMonth">Month (30 days)</button>
+    </div>
+    <button id="histExportCsv" class="btn btn-ghost" type="button" data-i18n="history.exportCsv">Download CSV</button>
+    <button id="histExportPdf" class="btn btn-ghost" type="button" data-i18n="history.exportPdf">Print as PDF</button>
+  </div>
+  <p id="histExportState" class="notice hist-state" role="status" hidden></p>
+
+  <!-- (3) Goals — followers / monthly_views / posts_per_month -->
+  <h3 class="hist-subhead" data-i18n="history.goalsTitle">Goals</h3>
+  <form id="histGoalForm" class="hist-goal-form">
+    <label class="muted small"><span data-i18n="history.goalType">Goal type</span>
+      <select id="histGoalType">
+        <option value="followers" data-i18n="history.goalFollowers">Followers</option>
+        <option value="monthly_views" data-i18n="history.goalViews">Monthly views</option>
+        <option value="posts_per_month" data-i18n="history.goalPostsPerMonth">Posts per month</option>
+      </select>
+    </label>
+    <label class="muted small"><span data-i18n="history.goalTarget">Target</span>
+      <input id="histGoalTarget" type="number" min="1" step="1" inputmode="numeric" required>
+    </label>
+    <button class="btn btn-primary" type="submit" data-i18n="history.goalAdd">Add goal</button>
+  </form>
+  <p id="histGoalsState" class="muted small" data-i18n="history.goalNone">No goal set yet.</p>
+  <ul id="histGoalList" class="hist-goal-list"></ul>
+
+  <!-- (4) Alerts — A4 §5.4 thresholds verbatim -->
+  <h3 class="hist-subhead" data-i18n="history.alertsTitle">Alerts</h3>
+  <div class="hist-controls">
+    <span id="histAlertsUnread" class="muted small"></span>
+    <button id="histAlertsMarkAll" class="link-btn" type="button" data-i18n="history.alertMarkAllRead">Mark all as read</button>
+  </div>
+  <p id="histAlertsState" class="muted small" data-i18n="history.alertsNone">No alerts — nothing crossed a threshold.</p>
+  <ul id="histAlertList" class="hist-alert-list"></ul>
+  <h3 class="hist-subhead" data-i18n="history.watchlistTitle">Watchlist alerts</h3>
+  <p class="muted small" data-i18n="history.watchlistNotAvailable">Watchlist alerts are not yet available — there is no endpoint to read a saved watchlist yet. When a watchlist exists, alerts will use the same thresholds.</p>
+  <p class="muted small"><button id="histRetryBtn" class="link-btn" type="button" data-i18n="history.tryAgain">Try again</button></p>
+</section>
+  </section>
+  <section id="nv-panel-reports" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-reports" data-section-mount="reports" hidden>
+    <!-- Reports live inside the History section (B5): weekly/monthly
+         summaries, export and goals are all there. No separate report
+         data source exists, so no second copy is rendered here. -->
+    <p class="muted" data-i18n="dash.reports.note">Reports live in the History section — weekly and monthly summaries, export and goals are all there.</p>
+    <button id="reportsOpenBtn" class="btn btn-ghost" type="button" data-i18n="dash.reports.openHistory">Open History</button>
+  </section>
+  <section id="nv-panel-settings" class="nv-panel" role="tabpanel" aria-labelledby="nv-tab-settings" data-section-mount="settings" hidden>
+<!-- B6 — Automation Safety -->
+<section id="automationSection" class="card automation-section" aria-labelledby="automationTitle">
+  <div class="section-head automation-head">
+    <h2 class="section-title" id="automationTitle" data-i18n="automation.title">Automation safety</h2>
+    <span class="automation-status" id="automationStatus" data-i18n="automation.status.allOff">All automation is off</span>
+  </div>
+
+  <p class="muted automation-intro" data-i18n="automation.intro">Auto replies and likes stay off until you turn them on — for chosen videos only, within safe limits. No reply is ever posted without your approval.</p>
+
+  <!-- (1) Auto comment reply — OFF by default. Preference only: the reply endpoint
+       exists (POST /api/comments/reply, approved:true), but there is no comment
+       queue yet (P-A1-02), so nothing is actually sent. The status line says so. -->
+  <div class="automation-row">
+    <div class="automation-row-text">
+      <h3 class="automation-row-title" data-i18n="automation.reply.title">Auto comment reply</h3>
+      <p class="muted small" data-i18n="automation.reply.desc">Draft replies to comments on your own posts. Every reply still needs your approval before it is posted.</p>
+      <p class="muted small automation-note" id="automationReplyQueueNote" data-i18n="automation.reply.queueNote">Needs the comment queue — not yet available, so no reply is sent yet.</p>
+    </div>
+    <label class="automation-switch">
+      <input type="checkbox" id="automationReplyToggle" data-automation-toggle="autoReply">
+      <span class="automation-switch-track" aria-hidden="true"><span class="automation-switch-thumb"></span></span>
+      <span class="automation-switch-label" data-i18n="automation.switch.off">Off</span>
+      <span class="automation-switch-sr">Auto comment reply</span>
+    </label>
+  </div>
+
+  <!-- (1) Comment like — OFF by default AND disabled: no Worker endpoint exists
+       (A3 §5.3 #8, POST /api/comments/like). The switch cannot be turned on. -->
+  <div class="automation-row">
+    <div class="automation-row-text">
+      <h3 class="automation-row-title" data-i18n="automation.like.title">Comment like</h3>
+      <p class="muted small" data-i18n="automation.like.desc">Automatically like comments on your chosen videos.</p>
+      <p class="muted small automation-note" data-i18n="automation.like.notAvailable">Not yet available — there is no endpoint for liking a comment yet.</p>
+    </div>
+    <label class="automation-switch is-disabled">
+      <input type="checkbox" id="automationLikeToggle" data-automation-toggle="autoLike" disabled>
+      <span class="automation-switch-track" aria-hidden="true"><span class="automation-switch-thumb"></span></span>
+      <span class="automation-switch-label" data-i18n="automation.switch.off">Off</span>
+      <span class="automation-switch-sr">Comment like</span>
+    </label>
+  </div>
+
+  <!-- (2) Scope — per_video is the default. "automatic" only when the user picks it. -->
+  <fieldset class="automation-fieldset">
+    <legend class="automation-legend" data-i18n="automation.mode.title">Where automation runs</legend>
+    <div class="automation-mode" role="radiogroup" aria-labelledby="automationModeLabel">
+      <span id="automationModeLabel" class="automation-sr-only" data-i18n="automation.mode.title">Where automation runs</span>
+      <label class="automation-mode-option">
+        <input type="radio" name="automationMode" value="per_video" id="automationModePerVideo" checked>
+        <span class="automation-mode-label" data-i18n="automation.mode.perVideo">Only chosen videos</span>
+        <span class="muted small automation-mode-desc" data-i18n="automation.mode.perVideoDesc">Automation runs only on videos you pick, one by one.</span>
+      </label>
+      <label class="automation-mode-option">
+        <input type="radio" name="automationMode" value="automatic" id="automationModeAutomatic">
+        <span class="automation-mode-label" data-i18n="automation.mode.automatic">Automatic (all videos)</span>
+        <span class="muted small automation-mode-desc" data-i18n="automation.mode.automaticDesc">Runs on every video. Choose this only if you explicitly want it.</span>
+      </label>
+    </div>
+    <p class="muted small automation-note" id="automationModeWarn" data-i18n="automation.mode.automaticWarn" hidden>Automatic mode runs on all videos — turn it on only when you mean it.</p>
+  </fieldset>
+
+  <!-- (2) Chosen videos (per-video scope). Empty by default — real selection only,
+       filled by the Comments section (B3) via setSelectedVideos(). No demo rows. -->
+  <div class="automation-block">
+    <h3 class="automation-block-title" data-i18n="automation.videos.title">Chosen videos</h3>
+    <p class="muted small" id="automationVideosEmpty" data-i18n="automation.videos.empty">No videos selected yet. Pick videos from the Comments section once the comment queue is available.</p>
+    <ul class="automation-video-list" id="automationVideoList" hidden></ul>
+    <p class="muted small" id="automationVideosCount" hidden></p>
+  </div>
+
+  <!-- (3) Safe limits — hard-clamped into range, never unlimited. -->
+  <div class="automation-block">
+    <h3 class="automation-block-title" data-i18n="automation.limits.title">Safe limits</h3>
+    <div class="automation-limits">
+      <label class="automation-limit" for="automationCapInput">
+        <span data-i18n="automation.limits.cap">Max replies per minute</span>
+        <input type="number" id="automationCapInput" inputmode="numeric" min="1" max="8" step="1" value="2">
+        <span class="muted small" data-i18n="automation.limits.capHint">Default 2 · allowed 1–8</span>
+      </label>
+      <label class="automation-limit" for="automationGapInput">
+        <span data-i18n="automation.limits.gap">Gap between actions</span>
+        <span class="automation-limit-input-wrap">
+          <input type="number" id="automationGapInput" inputmode="numeric" min="10" max="120" step="1" value="20">
+          <span class="muted small" data-i18n="automation.limits.seconds">seconds</span>
+        </span>
+        <span class="muted small" data-i18n="automation.limits.gapHint">Default 20 seconds · allowed 10–120 seconds</span>
+      </label>
+    </div>
+    <p class="muted small automation-note" id="automationClampedNote" data-i18n="automation.limits.clamped" hidden>Adjusted to the nearest allowed value.</p>
+  </div>
+
+  <!-- (4) Auto DM — OFF, with NO way to turn it on. The user does not want it. -->
+  <div class="automation-row">
+    <div class="automation-row-text">
+      <h3 class="automation-row-title" data-i18n="automation.dm.title">Auto DM</h3>
+      <p class="muted small" data-i18n="automation.dm.desc">Automatic direct messages are off and cannot be turned on here.</p>
+    </div>
+    <span class="automation-status is-off" data-i18n="automation.dm.off">Off — by your instruction</span>
+  </div>
+
+  <!-- 15-minute draft-sync throttle (A4 §3.2) — server-side, read-only info. -->
+  <div class="automation-block">
+    <h3 class="automation-block-title" data-i18n="automation.throttle.title">Draft sync throttle</h3>
+    <p class="muted small" data-i18n="automation.throttle.desc">Drafts sync at most once every 15 minutes (server-side, when available).</p>
+  </div>
+
+
+  <!-- (7) Backend status — honest: local-only settings, no fake "running" state. -->
+  <div class="automation-block automation-backend">
+    <h3 class="automation-block-title" data-i18n="automation.backend.title">Backend status</h3>
+    <ul class="automation-backend-list">
+      <li data-i18n="automation.backend.local">Settings are stored only in this browser for now.</li>
+      <li data-i18n="automation.backend.replyEndpoint">Reply endpoint exists: POST /api/comments/reply (approval required).</li>
+      <li data-i18n="automation.backend.queueEndpoint">Comment queue endpoint: not yet available (GET /api/comments).</li>
+      <li data-i18n="automation.backend.likeEndpoint">Like endpoint: not yet available (POST /api/comments/like).</li>
+      <li data-i18n="automation.backend.storageEndpoint">Server-side storage for these limits: not yet available.</li>
+    </ul>
+  </div>
+
+  <div class="automation-actions">
+    <button type="button" class="btn automation-reset" id="automationResetBtn" data-i18n="automation.reset">Reset to safe defaults</button>
+  </div>
+</section>
+<!-- B7 — Muse Management -->
+<section id="museSection" class="card muse-section" aria-labelledby="museTitle">
+  <div class="section-head">
+    <h2 id="museTitle" class="section-title" data-i18n="muse.title">Muse Management</h2>
+    <p id="museStatusPill" class="status-pill" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="museStatusText" data-i18n="muse.status.checking">Checking…</span></p>
+  </div>
+  <p class="muted" data-i18n="muse.intro">Let Muse read your Instagram data and help — only when you switch it on. It is off by default, and nothing is posted or changed without your approval.</p>
+
+  <!-- Backend status. Shown when /api/muse/* is not available yet. -->
+  <div id="museNotice" class="notice" role="status" hidden>
+    <span id="museNoticeText"></span>
+    <button id="museCheckBtn" class="link-btn" type="button" data-i18n="muse.tryAgain">Check again</button>
+  </div>
+
+  <!-- On/off — default OFF. Flipping it on needs the backend; without
+       it the switch stays OFF and the notice above explains why. -->
+  <div class="muse-row">
+    <div class="muse-row-text">
+      <label id="museEnableLabel" for="museEnableSwitch" data-i18n="muse.enableLabel">Allow Muse access</label>
+      <p class="muted small" data-i18n="muse.enableHint">Default: off. Switch it on only when you want Muse to read your data and draft replies and suggestions for you.</p>
+    </div>
+    <button id="museEnableSwitch" class="muse-switch" type="button" role="switch" aria-checked="false" aria-labelledby="museEnableLabel">
+      <span class="muse-switch-knob" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <!-- Key management. No key value is ever stored or shown except
+       once, right after creation, in #museOnceBox below. -->
+  <h3 class="muse-subhead" data-i18n="muse.keyTitle">Muse key</h3>
+  <p class="muted small"><span data-i18n="muse.keyStatusLabel">Key</span>: <span id="museKeyStatus" data-i18n="muse.keyNone">No key yet</span></p>
+  <p class="muted small"><span data-i18n="muse.keyHashLabel">Key fingerprint (SHA-256)</span>: <code id="museKeyHash" class="muse-hash">&mdash;</code></p>
+  <p class="muted small" id="museKeyCreatedWrap" hidden><span data-i18n="muse.keyCreatedLabel">Created</span>: <span id="museKeyCreated">&mdash;</span></p>
+  <div class="muse-actions">
+    <button id="museCreateBtn" class="btn btn-primary" type="button" data-i18n="muse.keyCreate">Create key</button>
+    <button id="museRotateBtn" class="btn btn-ghost" type="button" data-i18n="muse.keyRotate" disabled>Rotate key</button>
+    <button id="museRevokeBtn" class="btn btn-ghost" type="button" data-i18n="muse.keyRevoke" disabled>Revoke key</button>
+  </div>
+
+  <!-- One-time key display. Filled ONLY from a real create/rotate
+       response, shown once, cleared from the DOM on dismiss, on
+       refresh, and on pagehide. Never persisted anywhere. -->
+  <div id="museOnceBox" class="muse-once" hidden>
+    <h3 class="muse-subhead" data-i18n="muse.keyOnceTitle">Your new key — shown only once</h3>
+    <p class="muted small" data-i18n="muse.keyOnceWarning">Copy it now into the secure vault. It will not be shown again, and it is never written to chat, logs or files.</p>
+    <p><code id="museOnceKey" class="muse-hash muse-once-key"></code></p>
+    <div class="muse-actions">
+      <button id="museCopyBtn" class="btn btn-primary" type="button" data-i18n="muse.keyCopy">Copy key</button>
+      <button id="museDismissBtn" class="btn btn-ghost" type="button" data-i18n="muse.keyDismiss">I&rsquo;ve saved it — hide key</button>
+    </div>
+  </div>
+  <p class="muted small" data-i18n="muse.keyVaultNote">The key reaches Muse only through the secure vault flow — never in chat.</p>
+
+  <!-- What Muse can read / do / never do (EN + BN via i18n.json). -->
+  <h3 class="muse-subhead" data-i18n="muse.readTitle">What Muse can read</h3>
+  <ul class="muse-list">
+    <li data-i18n="muse.read1">Profile, followers, following and post counts</li>
+    <li data-i18n="muse.read2">Views, reach and profile visits</li>
+    <li data-i18n="muse.read3">Your posts, with likes, comments, shares and saves</li>
+    <li data-i18n="muse.read4">Daily snapshots and growth history</li>
+    <li data-i18n="muse.read5">Comments on your own posts, to draft replies</li>
+  </ul>
+  <p class="muted small" data-i18n="muse.readNote">Comment reading needs the comment-sync endpoint, which is not built yet.</p>
+
+  <h3 class="muse-subhead" data-i18n="muse.doTitle">What Muse can do</h3>
+  <ul class="muse-list">
+    <li data-i18n="muse.do1">Explain your numbers in Bengali</li>
+    <li data-i18n="muse.do2">Draft replies to comments — you approve, then it is posted</li>
+    <li data-i18n="muse.do3">Suggest your next video, with a real Reel link to watch or remix</li>
+    <li data-i18n="muse.do4">Draft captions and next-step suggestions</li>
+  </ul>
+  <p class="muted small" data-i18n="muse.doNote">Nothing is posted, replied or changed without your approval.</p>
+
+  <h3 class="muse-subhead" data-i18n="muse.neverTitle">What Muse can never do</h3>
+  <ul class="muse-list">
+    <li data-i18n="muse.never1">See or use your Instagram access token</li>
+    <li data-i18n="muse.never2">See your password, OTP or any secret</li>
+    <li data-i18n="muse.never3">Post, reply or change anything without your approval</li>
+    <li data-i18n="muse.never4">Change any account setting, or send an automatic DM</li>
+    <li data-i18n="muse.never5">Change anything about any other account</li>
+  </ul>
+
+  <p id="museLastChecked" class="muted small" hidden></p>
+</section>
+  </section>
+</div>
+
+      <div class="section-head">
+        <h2 class="section-title" data-i18n="posts.title">Recent posts</h2>
+        <span id="mediaCount" class="muted small"></span>
+      </div>
+      <div id="mediaGrid" class="media-grid"></div>
+      <p id="mediaEmpty" class="muted center" hidden data-i18n="posts.empty">No recent posts found.</p>
+
+
+      <!-- B8 — Live Scan (after Recent posts, per B8 integration note) -->
+<section id="liveScanSection" class="card livescan" aria-labelledby="liveScanTitle">
+  <div class="section-head">
+    <h2 id="liveScanTitle" class="section-title" data-i18n="livescan.title">Live Scan</h2>
+    <p class="status-pill livescan-status" id="liveScanStatusPill" aria-live="polite">
+      <span class="status-dot" id="liveScanStatusDot" aria-hidden="true"></span><span id="liveScanStatusText" data-i18n="livescan.statusIdle">Idle</span>
+    </p>
+  </div>
+
+  <p class="muted" data-i18n="livescan.intro">Watch what&rsquo;s growing live for 5 minutes &mdash; per video and for the whole account. One session per hour.</p>
+  <p class="muted small" data-i18n="livescan.rules">5-minute session &middot; poll every 5 seconds (60 ticks) &middot; 1 session per hour &middot; 15-minute cooldown after a rate limit</p>
+
+  <!-- Gate message: shown only when a start gate blocks the scan
+       (not_connected / token_expired / cooldown / hourly_limit /
+       already_active). The retry-after time is filled by JS. -->
+  <p id="liveScanGate" class="notice livescan-gate" role="status" hidden></p>
+
+  <!-- Last session's end reason (timeout / manual / rate_limited /
+       offline / token_expired) — shown after a session ends. -->
+  <p id="liveScanEndReason" class="muted small" role="status" hidden></p>
+
+  <div class="livescan-controls">
+    <button id="liveScanStartBtn" class="btn btn-primary" type="button" data-i18n="livescan.start">Start Live Scan</button>
+    <button id="liveScanStopBtn" class="btn btn-ghost" type="button" data-i18n="livescan.stop" hidden>Stop scan</button>
+    <span id="liveScanCountdown" class="livescan-countdown muted" aria-live="polite" hidden></span>
+    <span id="liveScanTick" class="muted small" hidden></span>
+  </div>
+
+  <!-- Whole account: current value + change since the session started.
+       Insights rows (views / reach / profile views / likes / comments /
+       shares / saves) refresh only on every 12th tick. -->
+  <h3 class="livescan-subtitle" data-i18n="livescan.accountTitle">Whole account</h3>
+  <div class="stats livescan-account" role="group" aria-label="Live account totals">
+    <div class="stat card livescan-stat"><span id="liveScanFollowers" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.followers">Followers</span><span id="liveScanFollowersDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanFollowing" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.following">Following</span><span id="liveScanFollowingDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanPosts" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.posts">Posts</span><span id="liveScanPostsDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanViews" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.views">Views</span><span id="liveScanViewsDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanReach" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.reach">Reach</span><span id="liveScanReachDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanProfileViews" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.profileViews">Profile views</span><span id="liveScanProfileViewsDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanLikes" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.likes">Likes</span><span id="liveScanLikesDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanComments" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.comments">Comments</span><span id="liveScanCommentsDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanShares" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.shares">Shares</span><span id="liveScanSharesDelta" class="livescan-delta muted small">&mdash;</span></div>
+    <div class="stat card livescan-stat"><span id="liveScanSaves" class="stat-num">&mdash;</span><span class="stat-label" data-i18n="livescan.saves">Saves</span><span id="liveScanSavesDelta" class="livescan-delta muted small">&mdash;</span></div>
+  </div>
+
+  <!-- Per video: rows are rendered by section.js from /api/media.
+       Likes + comments only — per-video views/reach have no Worker
+       endpoint (A3 gap 10), so those cells stay &mdash;. -->
+  <h3 class="livescan-subtitle" data-i18n="livescan.videosTitle">Per video</h3>
+  <p class="muted small" data-i18n="livescan.videosNote">Likes and comments update live. Views and reach come from per-video insights (saved every 30 minutes) &mdash; shown when available for a video.</p>
+  <div id="liveScanVideoList" class="livescan-videos"></div>
+  <p id="liveScanVideosEmpty" class="muted center" data-i18n="livescan.videosEmpty">No videos yet in this session. Videos appear here after the first tick.</p>
+
+  <!-- "Last updated" is always shown (IST, with seconds). When the
+       shown values are older than the last tick, the stale line
+       names their age instead of pretending they are fresh. -->
+  <p class="livescan-foot">
+    <span id="liveScanLastUpdated" class="muted small" data-i18n="livescan.neverUpdated">Last updated &mdash;</span>
+    <span id="liveScanStale" class="muted small" hidden></span>
+  </p>
+  <p class="muted small" data-i18n="livescan.backgroundNote">Background refresh (every 30 minutes) is separate &mdash; it keeps data fresh outside live sessions.</p>
+  <p class="muted small" data-i18n="livescan.serverNote">Server-side session limits are not yet available &mdash; the Worker has no live-scan endpoint, so the 1-per-hour limit and cooldown are enforced in this browser only.</p>
+</section>
+    </section>
+
+    <!-- Error state: friendly one-liner; technical detail stays collapsed. -->
+    <section id="view-error" class="card center" hidden>
+      <h2 data-i18n="error.title">Something went wrong</h2>
+      <p class="muted" data-i18n="error.body">We couldn&rsquo;t load your Instagram data right now.</p>
+      <details class="details error-details">
+        <summary data-i18n="error.details">Technical details</summary>
+        <p id="errorText" class="muted small error-text"></p>
+      </details>
+      <button id="retryBtn" class="btn btn-primary" type="button" data-i18n="common.tryAgain">Try again</button>
+      <a id="connectAgainBtn" class="btn btn-ghost" href="https://next-viral-api.next-viral.workers.dev/auth/login" data-i18n="error.connectAgain">Connect Instagram again</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="footer.tagline">Next Viral &mdash; your Instagram data, live from the Instagram Graph API.</p>
+    <p><a href="https://next-viral-api.next-viral.workers.dev/privacy" data-i18n="footer.privacy">Privacy</a> &middot; <a href="https://next-viral-api.next-viral.workers.dev/terms" data-i18n="footer.terms">Terms</a> &middot; <a href="https://next-viral-api.next-viral.workers.dev/data-deletion" data-i18n="footer.dataDeletion">Data deletion</a></p>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
